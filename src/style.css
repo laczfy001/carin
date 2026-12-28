@@ -39,3 +39,4 @@ popover.carin button { font-weight: normal; padding: 5px 10px; }
 .carin .pane stack:drop(active) { box-shadow: inset 0 0 0 2px alpha(@theme_selected_bg_color, .7); }
 .carin columnview cell > *:drop(active), .carin gridview > child > *:drop(active), .carin .side button:drop(active) { background: alpha(@theme_selected_bg_color, .35); outline: 2px solid @theme_selected_bg_color; border-radius: 4px; }
 .dragged { padding: 6px 10px; border: 1px solid @theme_selected_bg_color; }
+.carin label.error { color: mix(@theme_fg_color, #ff2a2a, .55); font-weight: bold; }

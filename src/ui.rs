@@ -465,6 +465,7 @@ impl Ui {
                 K::Left => p.back(),
                 K::Right => p.forward(),
                 K::Up => p.up(),
+                K::Return | K::KP_Enter if !typing => self.properties(),
                 _ => return glib::Propagation::Proceed,
             }
             return stop;
@@ -527,6 +528,8 @@ impl Ui {
             v.push((tr("Visszaállítás"), "", Ui::restore));
             v.push((tr("Másolás…"), "F5", |u| u.transfer(Kind::Copy)));
             v.push((tr("Végleges törlés…"), "Del", |u| u.remove(true)));
+            v.push(("", "", |_| {}));
+            v.push((tr("Tulajdonságok"), "Alt+Enter", Ui::properties));
         } else if is_trash(&p.dir.borrow()) {
             v.push((tr("Kuka ürítése…"), "", Ui::empty_trash));
             v.push((tr("Frissítés"), "Ctrl+R", |u| u.pane().reload()));
@@ -552,10 +555,14 @@ impl Ui {
             v.push((tr("Átnevezés…"), "F2", Ui::rename));
             v.push((tr("Kukába"), "Del", |u| u.remove(false)));
             v.push((tr("Végleges törlés…"), "Shift+Del", |u| u.remove(true)));
+            v.push(("", "", |_| {}));
+            v.push((tr("Tulajdonságok"), "Alt+Enter", Ui::properties));
         } else {
             v.push((tr("Új mappa…"), "F7", Ui::mkdir));
             v.push((tr("Beillesztés"), "Ctrl+V", Ui::paste));
             v.push((tr("Frissítés"), "Ctrl+R", |u| u.pane().reload()));
+            v.push(("", "", |_| {}));
+            v.push((tr("Tulajdonságok"), "Alt+Enter", Ui::properties));
         }
         for (t, k, f) in v {
             if t.is_empty() {
@@ -621,7 +628,7 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
     fn help(self: &Rc<Self>) {
         let g = gtk::Grid::builder().row_spacing(5).column_spacing(18).build();
         let left = [("F2", tr("Átnevezés")), ("F5 / F6", tr("Másolás / áthelyezés")), ("F7", tr("Új mappa")), ("Del", tr("Kukába")), ("Shift+Del", tr("Végleges törlés")), ("Ctrl+C / X / V", tr("Másolás, kivágás, beillesztés")), (tr("Ctrl+kattintás"), tr("Több fájl kijelölése")), (tr("Ctrl / Shift+áthúzás"), tr("Másolás / áthelyezés")), ("Ctrl+A", tr("Összes kijelölése")), ("A–Z", tr("Ugrás a betűvel kezdődő névre")), ("Ctrl+F", tr("Szűrés")), ("Ctrl+L", tr("Útvonal beírása")), ("F10", tr("Beállítások"))];
-        let right = [("F3", tr("Két panel")), ("F4", tr("Előnézet")), ("F9", tr("Oldalsáv")), ("Ctrl+1 / 2 / 3", tr("Kicsi, közepes, nagy")), ("Ctrl+H", tr("Rejtett fájlok")), ("Ctrl+R", tr("Frissítés")), ("Ctrl+T / Ctrl+W", tr("Új lap, lap bezárása")), ("Ctrl+Tab", tr("Következő lap")), ("F11", tr("Teljes képernyő")), ("Tab", tr("Másik panel")), ("Alt+← / →", tr("Vissza, előre")), ("Backspace", tr("Szülőmappa")), ("Ctrl+K", tr("Hálózati meghajtó"))];
+        let right = [("F3", tr("Két panel")), ("F4", tr("Előnézet")), ("F9", tr("Oldalsáv")), ("Ctrl+1 / 2 / 3", tr("Kicsi, közepes, nagy")), ("Ctrl+H", tr("Rejtett fájlok")), ("Ctrl+R", tr("Frissítés")), ("Ctrl+T / Ctrl+W", tr("Új lap, lap bezárása")), ("Ctrl+Tab", tr("Következő lap")), ("F11", tr("Teljes képernyő")), ("Tab", tr("Másik panel")), ("Alt+← / →", tr("Vissza, előre")), ("Alt+Enter", tr("Tulajdonságok")), ("Backspace", tr("Szülőmappa")), ("Ctrl+K", tr("Hálózati meghajtó"))];
         for (c, list) in [&left[..], &right[..]].iter().enumerate() {
             for (r, (k, t)) in list.iter().enumerate() {
                 g.attach(&gtk::Label::builder().label(*k).xalign(0.0).css_classes(["key"]).build(), c as i32 * 2, r as i32, 1, 1);
@@ -676,8 +683,7 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
         set_icon(&v.icon, i);
         v.name.set_text(&i.display_name());
         let ct = ctype(i);
-        let kind = if is_dir(i) { tr("Mappa").into() } else { gio::content_type_get_description(&ct).to_string() };
-        v.row(0, tr("Típus"), &kind);
+        v.row(0, tr("Típus"), &kind(i));
         if !is_dir(i) {
             v.row(1, tr("Méret"), &size(bytes(i)));
         }
@@ -1238,7 +1244,7 @@ fn settings_menu() -> gio::Menu {
     m
 }
 
-fn bad_name(t: &str) -> Option<&'static str> {
+pub fn bad_name(t: &str) -> Option<&'static str> {
     match t {
         "" => Some(tr("A név nem lehet üres.")),
         "." | ".." => Some(tr("Ez a név nem használható.")),

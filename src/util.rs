@@ -43,6 +43,27 @@ pub fn ctype(i: &gio::FileInfo) -> String {
     i.attribute_string("standard::content-type").or_else(|| i.attribute_string("standard::fast-content-type")).map(|s| s.into()).unwrap_or_default()
 }
 
+/// A típus olvasható neve.
+pub fn kind(i: &gio::FileInfo) -> String {
+    if is_dir(i) { tr("Mappa").into() } else { gio::content_type_get_description(&ctype(i)).into() }
+}
+
+/// Rövid típus keskeny oszlopba: a kiterjesztés, annak híján a teljes név.
+pub fn short_kind(i: &gio::FileInfo) -> String {
+    if is_dir(i) {
+        return tr("Mappa").into();
+    }
+    match ext(&i.display_name()) {
+        Some(e) => e,
+        None => kind(i),
+    }
+}
+
+fn ext(name: &str) -> Option<String> {
+    let (stem, e) = name.rsplit_once('.')?;
+    (!stem.is_empty() && !e.is_empty() && e.chars().count() <= 6 && e.chars().all(|c| c.is_alphanumeric())).then(|| e.to_uppercase())
+}
+
 pub fn bytes(i: &gio::FileInfo) -> u64 {
     i.attribute_uint64("standard::size")
 }
@@ -276,6 +297,12 @@ mod tests {
         assert_eq!(size_in(5_200_000, ","), "5,2 MB");
         assert_eq!(size_in(999_999, ","), "1,0 MB");
         assert_eq!(mode(0o100754), "rwxr-xr--");
+    }
+    #[test]
+    fn kiterjesztes() {
+        assert_eq!(ext("a.tar.gz").as_deref(), Some("GZ"));
+        assert_eq!(ext("flake.nix").as_deref(), Some("NIX"));
+        assert!(ext(".bashrc").is_none() && ext("Makefile").is_none() && ext("a.").is_none() && ext("jegyzet. ma este").is_none());
     }
     #[test]
     fn konyvjelzok() {

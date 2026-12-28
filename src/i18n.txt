@@ -202,3 +202,32 @@ Jelszó szükséges | Password required | Passwort erforderlich | Se requiere co
 Ez a jelszó nem jó. Próbáld újra. | That password is not correct. Try again. | Dieses Passwort ist falsch. Versuchen Sie es erneut. | La contraseña no es correcta. Inténtelo de nuevo. | Ce mot de passe est incorrect. Réessayez.
 Ugrás a betűvel kezdődő névre | Jump to a name by its first letter | Zum Namen mit diesem Anfangsbuchstaben | Ir al nombre que empieza por esa letra | Aller au nom commençant par cette lettre
 Ctrl / Shift+áthúzás | Ctrl / Shift+drag | Ctrl / Shift+Ziehen | Ctrl / Shift+arrastrar | Ctrl / Shift+glisser
+Tulajdonságok | Properties | Eigenschaften | Propiedades | Propriétés
+Általános | General | Allgemein | General | Général
+Hely | Location | Ort | Ubicación | Emplacement
+Eredeti hely | Original location | Ursprünglicher Ort | Ubicación original | Emplacement d’origine
+Hivatkozás ide | Link to | Verknüpfung nach | Enlace a | Lien vers
+Tartalom | Contents | Inhalt | Contenido | Contenu
+Megnyitva | Opened | Geöffnet | Abierto | Ouvert
+Létrehozva | Created | Erstellt | Creado | Créé
+Törölve | Deleted | Gelöscht | Eliminado | Supprimé
+Szabad hely | Free space | Freier Speicher | Espacio libre | Espace libre
+Az összes ilyen típusú fájlt ez a program nyitja meg. | This program opens all files of this type. | Dieses Programm öffnet alle Dateien dieses Typs. | Este programa abre todos los archivos de este tipo. | Ce programme ouvre tous les fichiers de ce type.
+Olvasás | Read | Lesen | Leer | Lire
+Írás | Write | Schreiben | Escribir | Écrire
+Futtatás | Run | Ausführen | Ejecutar | Exécuter
+Belépés | Enter | Betreten | Entrar | Entrer
+Tulajdonos | Owner | Eigentümer | Propietario | Propriétaire
+Csoport | Group | Gruppe | Grupo | Groupe
+Mindenki más | Everyone else | Alle anderen | Los demás | Les autres
+A mappa teljes tartalmára is | Also for everything in the folder | Auch für den gesamten Ordnerinhalt | También a todo el contenido de la carpeta | Aussi à tout le contenu du dossier
+Csak a tulajdonos vagy a rendszergazda módosíthatja a jogokat. | Only the owner or the administrator can change the permissions. | Nur der Eigentümer oder der Administrator kann die Rechte ändern. | Solo el propietario o el administrador puede cambiar los permisos. | Seul le propriétaire ou l’administrateur peut modifier les droits.
+{0} elem jogait nem sikerült módosítani. | Could not change the permissions of {0} items. | Die Rechte von {0} Elementen konnten nicht geändert werden. | No se pudieron cambiar los permisos de {0} elementos. | Impossible de modifier les droits de {0} éléments.
+{0} fájl | {0} files | {0} Dateien | {0} archivos | {0} fichiers
+{0} fájl#1 | {0} file | {0} Datei | {0} archivo | {0} fichier
+{0} mappa | {0} folders | {0} Ordner | {0} carpetas | {0} dossiers
+{0} mappa#1 | {0} folder | {0} Ordner | {0} carpeta | {0} dossier
+{0} mappa nem olvasható | {0} folders cannot be read | {0} Ordner nicht lesbar | {0} carpetas no se pueden leer | {0} dossiers illisibles
+{0} mappa nem olvasható#1 | {0} folder cannot be read | {0} Ordner nicht lesbar | {0} carpeta no se puede leer | {0} dossier illisible
+Mentés | Save | Speichern | Guardar | Enregistrer
+Bezárás | Close | Schließen | Cerrar | Fermer

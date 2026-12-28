@@ -5,6 +5,7 @@ mod i18n;
 mod openwith;
 mod ops;
 mod pane;
+mod props;
 mod sidebar;
 mod tabs;
 mod theme;

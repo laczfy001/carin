@@ -32,6 +32,8 @@ pub struct Pane {
     pub col: gtk::ColumnView,
     pub grid: gtk::GridView,
     pub stack: gtk::Stack,
+    /// Mennyi hely van a panelen: 0 = szűk, 1 = közepes, 2 = széles.
+    room: Cell<u8>,
     bin: gtk::Box,
     head: gtk::Stack,
     crumbs: gtk::Box,
@@ -88,6 +90,11 @@ pub fn target(i: &gio::FileInfo) -> gio::File {
     }
 }
 
+/// Mentett szám és oszlophely között vált, mindkét irányban.
+fn swap(n: i32) -> i32 {
+    [0, 1, 3, 2][n as usize]
+}
+
 fn sorter(f: impl Fn(&gio::FileInfo, &gio::FileInfo) -> std::cmp::Ordering + 'static) -> gtk::CustomSorter {
     gtk::CustomSorter::new(move |a, b| f(info(a), info(b)).into())
 }
@@ -122,6 +129,7 @@ impl Pane {
             let n = |i| if is_dir(i) { 0 } else { bytes(i) };
             n(a).cmp(&n(b))
         });
+        let by_kind = sorter(|a, b| kind(a).to_lowercase().cmp(&kind(b).to_lowercase()));
         let by_date = sorter(|a, b| modified(a).cmp(&modified(b)));
 
         let col = gtk::ColumnView::builder().enable_rubberband(true).build();
@@ -191,10 +199,10 @@ impl Pane {
         root.append(&foot);
 
         let me = Rc::new(Self {
-            idx, root, ui: OnceCell::new(), dir: RefCell::new(home()), view: Cell::new(9), sel, filter_text, show_hidden, filter, keys, store, loading: Cell::new(false), broken: Cell::new(false), round: Cell::new(0), dirty: Cell::new(false), col, grid, stack, bin, head, crumbs, entry,
+            room: Cell::new(1), idx, root, ui: OnceCell::new(), dir: RefCell::new(home()), view: Cell::new(9), sel, filter_text, show_hidden, filter, keys, store, loading: Cell::new(false), broken: Cell::new(false), round: Cell::new(0), dirty: Cell::new(false), col, grid, stack, bin, head, crumbs, entry,
             views, msg, stat, free, hist: RefCell::default(), ahead: RefCell::default(), want: RefCell::default(), pending: RefCell::default(), quiet: Cell::new(false), watch: RefCell::default(), waiting: Cell::new(false), typed: RefCell::default(), last: Cell::new(0), refill: Cell::new(false),
         });
-        me.columns(by_name, by_size, by_date, &sortbar);
+        me.columns([by_name, by_size, by_kind, by_date], &sortbar);
         me.wire();
         me
     }
@@ -203,7 +211,7 @@ impl Pane {
         self.ui.get().and_then(|w| w.upgrade()).expect("a felület él, amíg a panel él")
     }
 
-    fn columns(self: &Rc<Self>, name: gtk::CustomSorter, size_: gtk::CustomSorter, date_: gtk::CustomSorter, bar: &gtk::Box) {
+    fn columns(self: &Rc<Self>, [name, size_, kind_, date_]: [gtk::CustomSorter; 4], bar: &gtk::Box) {
         let f = gtk::SignalListItemFactory::new();
         f.connect_setup(clone!(#[weak(rename_to = me)] self, move |_, o| {
             let li = o.downcast_ref::<gtk::ListItem>().unwrap();
@@ -227,28 +235,65 @@ impl Pane {
         self.col.append_column(&c);
         self.sort_button(bar, tr("Név"), &c);
         type Text = fn(&gio::FileInfo) -> String;
-        let texts: [(&str, i32, Text, gtk::CustomSorter); 2] = [
-            (tr("Méret"), 88, |i| if is_dir(i) { "–".into() } else { size(bytes(i)) }, size_),
-            (tr("Módosítva"), 142, |i| date(modified(i)), date_),
+        let texts: [(&str, i32, Text, gtk::CustomSorter); 3] = [
+            (tr("Méret"), 78, |i| if is_dir(i) { "–".into() } else { size(bytes(i)) }, size_),
+            (tr("Típus"), 58, kind, kind_),
+            (tr("Módosítva"), 136, |i| date(modified(i)), date_),
         ];
-        for (title, w, text, s) in texts {
+        for (n, (title, w, text, s)) in texts.into_iter().enumerate() {
+            let is_kind = n == 1;
             let f = gtk::SignalListItemFactory::new();
             f.connect_setup(clone!(#[weak(rename_to = me)] self, move |_, o| {
                 let li = o.downcast_ref::<gtk::ListItem>().unwrap();
                 let l = gtk::Label::builder().xalign(1.0).css_classes(["mono", "dim"]).build();
+                if is_kind {
+                    l.set_xalign(0.0);
+                    l.set_ellipsize(gtk::pango::EllipsizeMode::End);
+                    l.set_css_classes(&["small", "dim"]);
+                }
                 li.set_child(Some(&l));
                 me.menu_on(&l, li);
             }));
-            f.connect_bind(move |_, o| {
+            f.connect_bind(clone!(#[weak(rename_to = me)] self, move |_, o| {
                 let li = o.downcast_ref::<gtk::ListItem>().unwrap();
                 let i = li.item().and_downcast::<gio::FileInfo>().unwrap();
-                li.child().and_downcast::<gtk::Label>().unwrap().set_text(&text(&i));
-            });
+                let l = li.child().and_downcast::<gtk::Label>().unwrap();
+                let t = text(&i);
+                let short = match (n, me.room.get()) {
+                    (1, 0 | 1) => short_kind(&i),
+                    (2, 0) => t.split(' ').next().unwrap_or("").into(),
+                    _ => t.clone(),
+                };
+                l.set_tooltip_text(Some(&t).filter(|t| is_kind || **t != short).map(|t| t.as_str()));
+                l.set_text(&short);
+            }));
             let c = gtk::ColumnViewColumn::builder().title(title).factory(&f).fixed_width(w).resizable(true).sorter(&s).build();
             self.col.append_column(&c);
             self.sort_button(bar, title, &c);
         }
         self.col.sort_by_column(Some(&c), gtk::SortType::Ascending);
+        if let Some(a) = self.col.hadjustment() {
+            a.connect_page_size_notify(clone!(#[weak(rename_to = me)] self, move |a| {
+                let room = (a.page_size() >= 460.0) as u8 + (a.page_size() >= 560.0) as u8;
+                if a.page_size() > 1.0 && room != me.room.replace(room) {
+                    // Méretezés közben nem szabad átrendezni, ezért a következő körben tesszük.
+                    glib::idle_add_local_once(move || me.fit_columns());
+                }
+            }));
+        }
+    }
+
+    /// Széles panelen a típus teljes neve látszik, keskenyebben csak a kiterjesztés.
+    /// Szűk panelen a dátumból az óra is a buboréksúgóba kerül, hogy a fájlnévnek jusson hely.
+    fn fit_columns(&self) {
+        let room = self.room.get();
+        for (n, w) in [(2, if room == 2 { 150 } else { 58 }), (3, if room == 0 { 92 } else { 136 })] {
+            let Some(c) = self.col.columns().item(n).and_downcast::<gtk::ColumnViewColumn>() else { continue };
+            c.set_fixed_width(w);
+            let f = c.factory();
+            c.set_factory(None::<&gtk::ListItemFactory>);
+            c.set_factory(f.as_ref());
+        }
     }
 
     fn sort_button(&self, bar: &gtk::Box, title: &str, c: &gtk::ColumnViewColumn) {
@@ -341,17 +386,18 @@ impl Pane {
         }
     }
 
-    /// A rendezés oszlopa (0 = név, 1 = méret, 2 = dátum), és hogy csökkenő-e.
+    /// A rendezés oszlopa (0 = név, 1 = méret, 2 = dátum, 3 = típus), és hogy csökkenő-e.
+    /// A típus később került a méret és a dátum közé, a mentett számok nem változtak.
     pub fn sorting(&self) -> (i32, bool) {
         let Some(s) = self.col.sorter().and_downcast::<gtk::ColumnViewSorter>() else { return (0, false) };
         let c = s.primary_sort_column();
         let cols = self.col.columns();
         let n = (0..cols.n_items()).find(|n| c.is_some() && cols.item(*n).and_downcast::<gtk::ColumnViewColumn>() == c).unwrap_or(0);
-        (n as i32, s.primary_sort_order() == gtk::SortType::Descending)
+        (swap(n as i32), s.primary_sort_order() == gtk::SortType::Descending)
     }
 
     pub fn set_sorting(&self, n: i32, down: bool) {
-        if let Some(c) = self.col.columns().item(n.clamp(0, 2) as u32).and_downcast::<gtk::ColumnViewColumn>() {
+        if let Some(c) = self.col.columns().item(swap(n.clamp(0, 3)) as u32).and_downcast::<gtk::ColumnViewColumn>() {
             // Előbb törlünk, különben a korábbi oszlop nyila is ott maradna.
             self.col.sort_by_column(None, gtk::SortType::Ascending);
             self.col.sort_by_column(Some(&c), if down { gtk::SortType::Descending } else { gtk::SortType::Ascending });
