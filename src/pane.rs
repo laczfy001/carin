@@ -29,9 +29,9 @@ pub struct Pane {
     broken: Cell<bool>,
     round: Cell<u64>,
     dirty: Cell<bool>,
-    col: gtk::ColumnView,
-    grid: gtk::GridView,
-    stack: gtk::Stack,
+    pub col: gtk::ColumnView,
+    pub grid: gtk::GridView,
+    pub stack: gtk::Stack,
     bin: gtk::Box,
     head: gtk::Stack,
     crumbs: gtk::Box,
@@ -117,13 +117,19 @@ impl Pane {
             }
             k[a.as_str()].cmp(&k[b.as_str()]).then_with(|| a.cmp(&b))
         });
-        let by_size = sorter(|a, b| bytes(a).cmp(&bytes(b)));
+        let by_size = sorter(|a, b| {
+            // A mappák méretét nem írjuk ki, így sorrendet sem adhat.
+            let n = |i| if is_dir(i) { 0 } else { bytes(i) };
+            n(a).cmp(&n(b))
+        });
         let by_date = sorter(|a, b| modified(a).cmp(&modified(b)));
 
         let col = gtk::ColumnView::builder().enable_rubberband(true).build();
         let order = gtk::MultiSorter::new();
         order.append(sorter(|a, b| is_dir(b).cmp(&is_dir(a))));
         order.append(col.sorter().expect("a ColumnView mindig ad rendezőt"));
+        // Azonos méretnél vagy dátumnál a név dönt.
+        order.append(by_name.clone());
         let sorted = gtk::SortListModel::builder().model(&filtered).sorter(&order).build();
         let sel = gtk::MultiSelection::new(Some(sorted));
         col.set_model(Some(&sel));
@@ -193,7 +199,7 @@ impl Pane {
         me
     }
 
-    fn ui(&self) -> Rc<Ui> {
+    pub fn ui(&self) -> Rc<Ui> {
         self.ui.get().and_then(|w| w.upgrade()).expect("a felület él, amíg a panel él")
     }
 
@@ -247,10 +253,11 @@ impl Pane {
 
     fn sort_button(&self, bar: &gtk::Box, title: &str, c: &gtk::ColumnViewColumn) {
         let b = gtk::Button::builder().label(title).focusable(false).css_classes(["flat"]).build();
-        let up = Cell::new(title == tr("Név"));
         b.connect_clicked(clone!(#[weak(rename_to = col)] self.col, #[weak] c, move |_| {
-            up.set(!up.get());
-            col.sort_by_column(Some(&c), if up.get() { gtk::SortType::Ascending } else { gtk::SortType::Descending });
+            // Ugyanarra kattintva megfordul, másikra váltva növekvővel kezd.
+            let s = col.sorter().and_downcast::<gtk::ColumnViewSorter>();
+            let up = s.is_some_and(|s| s.primary_sort_column().as_ref() == Some(&c) && s.primary_sort_order() == gtk::SortType::Ascending);
+            col.sort_by_column(Some(&c), if up { gtk::SortType::Descending } else { gtk::SortType::Ascending });
         }));
         bar.append(&b);
     }
@@ -323,9 +330,38 @@ impl Pane {
             }
         }));
         w.add_controller(m);
+        self.drag_on(w, li);
+    }
+
+    /// A lista eltűnő soráról a GTK a következő elemre, akár a másik panelre tenné a kurzort.
+    /// Ezért csere előtt maga a panel veszi át.
+    fn hold_focus(&self) {
+        if gtk::prelude::GtkWindowExt::focus(&self.ui().win).is_some_and(|w| w.is_ancestor(&self.root) && !w.is::<gtk::Text>()) {
+            self.root.grab_focus();
+        }
+    }
+
+    /// A rendezés oszlopa (0 = név, 1 = méret, 2 = dátum), és hogy csökkenő-e.
+    pub fn sorting(&self) -> (i32, bool) {
+        let Some(s) = self.col.sorter().and_downcast::<gtk::ColumnViewSorter>() else { return (0, false) };
+        let c = s.primary_sort_column();
+        let cols = self.col.columns();
+        let n = (0..cols.n_items()).find(|n| c.is_some() && cols.item(*n).and_downcast::<gtk::ColumnViewColumn>() == c).unwrap_or(0);
+        (n as i32, s.primary_sort_order() == gtk::SortType::Descending)
+    }
+
+    pub fn set_sorting(&self, n: i32, down: bool) {
+        if let Some(c) = self.col.columns().item(n.clamp(0, 2) as u32).and_downcast::<gtk::ColumnViewColumn>() {
+            // Előbb törlünk, különben a korábbi oszlop nyila is ott maradna.
+            self.col.sort_by_column(None, gtk::SortType::Ascending);
+            self.col.sort_by_column(Some(&c), if down { gtk::SortType::Descending } else { gtk::SortType::Ascending });
+        }
     }
 
     fn wire(self: &Rc<Self>) {
+        if let Some(s) = self.col.sorter() {
+            s.connect_changed(clone!(#[weak(rename_to = me)] self, move |_, _| me.ui().save()));
+        }
         for (n, b) in self.views.iter().enumerate() {
             b.connect_toggled(clone!(#[weak(rename_to = me)] self, move |b| {
                 if b.is_active() && me.view.get() != n as u8 && !me.quiet.get() {
@@ -674,6 +710,7 @@ impl Pane {
         let mut new: HashMap<PathBuf, gio::FileInfo> = new.into_iter().map(|i| (i.name(), i)).collect();
         let chosen: HashSet<PathBuf> = self.selected().iter().map(|i| i.name()).collect();
         let mut again = false;
+        self.hold_focus();
         for p in (0..self.store.n_items()).rev() {
             let Some(old) = self.store.item(p).and_downcast::<gio::FileInfo>() else { continue };
             match new.remove(&old.name()) {
@@ -747,6 +784,7 @@ impl Pane {
             }
         }
         self.want.replace(Some(want));
+        self.hold_focus();
         self.keys.borrow_mut().clear();
         if !self.filter_text.borrow().is_empty() {
             self.filter_text.borrow_mut().clear();

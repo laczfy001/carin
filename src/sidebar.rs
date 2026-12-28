@@ -230,6 +230,10 @@ impl Ui {
                 let m = gtk::GestureClick::builder().button(gtk::gdk::BUTTON_MIDDLE).build();
                 m.connect_released(clone!(#[weak(rename_to = ui)] self, #[strong] f, move |_, _, _, _| ui.tab_open(&f, false)));
                 b.add_controller(m);
+                // Csak olyan helyre lehet húzni, amely most is elérhető.
+                if it.usage || f.is_native() || is_trash(&f) {
+                    self.drop_on(&b, clone!(#[strong] f, move || Some(f.clone())));
+                }
                 self.side_items.borrow_mut().push((f, b));
             }
             if let Some((icon, tip, f)) = it.extra {

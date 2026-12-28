@@ -36,3 +36,6 @@ popover.carin button { font-weight: normal; padding: 5px 10px; }
 .carin .tabs > stack { min-height: 0; background: none; }
 .carin .tabs tab { min-height: 26px; padding: 2px 8px; }
 .carin .tabs tab button.tabclose { min-width: 18px; min-height: 18px; padding: 1px; }
+.carin .pane stack:drop(active) { box-shadow: inset 0 0 0 2px alpha(@theme_selected_bg_color, .7); }
+.carin columnview cell > *:drop(active), .carin gridview > child > *:drop(active), .carin .side button:drop(active) { background: alpha(@theme_selected_bg_color, .35); outline: 2px solid @theme_selected_bg_color; border-radius: 4px; }
+.dragged { padding: 6px 10px; border: 1px solid @theme_selected_bg_color; }

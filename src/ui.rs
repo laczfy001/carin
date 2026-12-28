@@ -71,6 +71,8 @@ pub struct Ui {
     clip: RefCell<Option<(Kind, Vec<String>)>>,
     quitting: Cell<bool>,
     asking: Cell<bool>,
+    /// Az éppen húzott fájlok, és a mappa, ahonnan jönnek.
+    pub drag: RefCell<Option<(gio::File, Vec<String>)>>,
     /// A legutóbb választott tömörítési formátum.
     pack: Cell<u32>,
     /// A felhasználó maga lépett a szűrőmezőbe.
@@ -198,12 +200,13 @@ impl Ui {
             win: win.clone(), panes, active: Cell::new(0), thumbs: Thumbs::new(), side, side_items: RefCell::default(), monitor: gio::VolumeMonitor::get(), found: RefCell::default(),
             keyring: Cell::new(false), tabs, usage: RefCell::default(), gauges: RefCell::default(), side_scroll, preview, filter, b_dual, b_prev, b_op, b_menu, b_back: b_back.clone(), b_fwd: b_fwd.clone(), b_up: b_up.clone(), _theme: theme, dual: Cell::new(flag("ket_panel", true)),
             prev: Cell::new(flag("elonezet", true)), sidebar: Cell::new(flag("oldalsav", true)), hidden: Cell::new(flag("rejtett", false)), width: Cell::new(1280), ready: Cell::new(false),
-            job: RefCell::default(), queue: RefCell::default(), clip: RefCell::default(), quitting: Cell::new(false), asking: Cell::new(false), pack: Cell::new(0), filtering: Cell::new(false), me: OnceCell::new(),
+            job: RefCell::default(), queue: RefCell::default(), clip: RefCell::default(), quitting: Cell::new(false), asking: Cell::new(false), drag: RefCell::default(), pack: Cell::new(0), filtering: Cell::new(false), me: OnceCell::new(),
         });
         let _ = ui.me.set(Rc::downgrade(&ui));
         for p in &ui.panes {
             let _ = p.ui.set(Rc::downgrade(&ui));
             p.set_hidden(ui.hidden.get());
+            p.drop_here();
         }
 
         for (key, name, act) in [("F2", tr("Átnevezés"), Ui::rename as fn(&Rc<Ui>)), ("F5", tr("Másolás"), |u| u.transfer(Kind::Copy)), ("F6", tr("Áthelyezés"), |u| u.transfer(Kind::Move)), ("F7", tr("Új mappa"), Ui::mkdir), ("Del", tr("Kukába"), |u| u.remove(false))] {
@@ -272,6 +275,7 @@ impl Ui {
         let dir = |k: &str| kf.string("nezet", k).ok().map(|u| gio::File::for_uri(&u)).filter(|f| f.is_native() && f.query_exists(None::<&gio::Cancellable>)).unwrap_or_else(home);
         for (n, p) in ui.panes.iter().enumerate() {
             p.set_view(kf.integer("nezet", &format!("nezet{n}")).unwrap_or(0).clamp(0, 2) as u8);
+            p.set_sorting(kf.integer("nezet", &format!("rendezes{n}")).unwrap_or(0), flag(&format!("csokkeno{n}"), false));
             let f = files.get(n).cloned().unwrap_or_else(|| if n == 0 { home() } else { dir("mappa1") });
             if n == 0 {
                 // Induláskor a legutóbbi lapok jönnek vissza, kivéve ha parancssorból kaptunk mappát.
@@ -315,6 +319,9 @@ impl Ui {
         }
         for (n, p) in self.panes.iter().enumerate() {
             k.set_integer("nezet", &format!("nezet{n}"), p.view.get() as i32);
+            let (col, down) = p.sorting();
+            k.set_integer("nezet", &format!("rendezes{n}"), col);
+            k.set_boolean("nezet", &format!("csokkeno{n}"), down);
         }
         let (tabs, cur) = self.tabs.saved(&self.panes[if self.dual.get() { 0 } else { self.active.get() }].dir.borrow());
         if !tabs.is_empty() {
@@ -613,7 +620,7 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
 
     fn help(self: &Rc<Self>) {
         let g = gtk::Grid::builder().row_spacing(5).column_spacing(18).build();
-        let left = [("F2", tr("Átnevezés")), ("F5 / F6", tr("Másolás / áthelyezés")), ("F7", tr("Új mappa")), ("Del", tr("Kukába")), ("Shift+Del", tr("Végleges törlés")), ("Ctrl+C / X / V", tr("Másolás, kivágás, beillesztés")), (tr("Ctrl+kattintás"), tr("Több fájl kijelölése")), ("Ctrl+A", tr("Összes kijelölése")), ("A–Z", tr("Ugrás a betűvel kezdődő névre")), ("Ctrl+F", tr("Szűrés")), ("Ctrl+L", tr("Útvonal beírása")), ("F10", tr("Beállítások"))];
+        let left = [("F2", tr("Átnevezés")), ("F5 / F6", tr("Másolás / áthelyezés")), ("F7", tr("Új mappa")), ("Del", tr("Kukába")), ("Shift+Del", tr("Végleges törlés")), ("Ctrl+C / X / V", tr("Másolás, kivágás, beillesztés")), (tr("Ctrl+kattintás"), tr("Több fájl kijelölése")), (tr("Ctrl / Shift+áthúzás"), tr("Másolás / áthelyezés")), ("Ctrl+A", tr("Összes kijelölése")), ("A–Z", tr("Ugrás a betűvel kezdődő névre")), ("Ctrl+F", tr("Szűrés")), ("Ctrl+L", tr("Útvonal beírása")), ("F10", tr("Beállítások"))];
         let right = [("F3", tr("Két panel")), ("F4", tr("Előnézet")), ("F9", tr("Oldalsáv")), ("Ctrl+1 / 2 / 3", tr("Kicsi, közepes, nagy")), ("Ctrl+H", tr("Rejtett fájlok")), ("Ctrl+R", tr("Frissítés")), ("Ctrl+T / Ctrl+W", tr("Új lap, lap bezárása")), ("Ctrl+Tab", tr("Következő lap")), ("F11", tr("Teljes képernyő")), ("Tab", tr("Másik panel")), ("Alt+← / →", tr("Vissza, előre")), ("Backspace", tr("Szülőmappa")), ("Ctrl+K", tr("Hálózati meghajtó"))];
         for (c, list) in [&left[..], &right[..]].iter().enumerate() {
             for (r, (k, t)) in list.iter().enumerate() {
@@ -957,7 +964,7 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
         });
     }
 
-    fn enqueue(self: &Rc<Self>, job: Job) {
+    pub fn enqueue(self: &Rc<Self>, job: Job) {
         if self.job.borrow().is_some() {
             self.queue.borrow_mut().push_back(job);
             self.draw_progress();
