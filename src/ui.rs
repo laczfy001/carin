@@ -1,4 +1,5 @@
 //! Főablak: eszköztár, panelek, előnézet, gyorsgombok, műveletek.
+use crate::editor::Editor;
 use crate::dialogs::{self, text, Dialog};
 use crate::i18n::{tr, trf, trn};
 use crate::ops::{self, Answer, Choice, Control, Job, Kind, Msg, Progress, Question};
@@ -71,6 +72,7 @@ pub struct Ui {
     clip: RefCell<Option<(Kind, Vec<String>)>>,
     quitting: Cell<bool>,
     asking: Cell<bool>,
+    editor: RefCell<Option<Rc<Editor>>>,
     /// Az éppen húzott fájlok, és a mappa, ahonnan jönnek.
     pub drag: RefCell<Option<(gio::File, Vec<String>)>>,
     /// A legutóbb választott tömörítési formátum.
@@ -84,6 +86,7 @@ pub struct Ui {
 const PREVIEW: i32 = 280;
 
 struct Preview {
+    edit: gtk::Button,
     root: gtk::Box,
     stage: gtk::Stack,
     pic: gtk::Picture,
@@ -111,11 +114,13 @@ impl Preview {
         let low = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).margin_top(12).margin_start(14).margin_end(14).margin_bottom(14).build();
         low.append(&name);
         low.append(&meta);
+        let edit = gtk::Button::builder().child(&keyed(tr("Szerkesztés"), "Ctrl+E")).focusable(false).visible(false).build();
+        low.append(&edit);
         let root = gtk::Box::builder().orientation(gtk::Orientation::Vertical).width_request(PREVIEW).hexpand(false).css_classes(["preview"]).overflow(gtk::Overflow::Hidden).build();
         root.append(&stage);
         // Hosszú fájlnévnél se nőjön: ami nem fér ki, görgethető.
         root.append(&gtk::ScrolledWindow::builder().child(&low).vexpand(true).hscrollbar_policy(gtk::PolicyType::External).build());
-        Self { root, stage, pic, icon, text, name, meta, gen: Cell::new(0), flag: RefCell::default() }
+        Self { edit, root, stage, pic, icon, text, name, meta, gen: Cell::new(0), flag: RefCell::default() }
     }
 
     fn row(&self, n: i32, k: &str, v: &str) {
@@ -200,7 +205,7 @@ impl Ui {
             win: win.clone(), panes, active: Cell::new(0), thumbs: Thumbs::new(), side, side_items: RefCell::default(), monitor: gio::VolumeMonitor::get(), found: RefCell::default(),
             keyring: Cell::new(false), tabs, usage: RefCell::default(), gauges: RefCell::default(), side_scroll, preview, filter, b_dual, b_prev, b_op, b_menu, b_back: b_back.clone(), b_fwd: b_fwd.clone(), b_up: b_up.clone(), _theme: theme, dual: Cell::new(flag("ket_panel", true)),
             prev: Cell::new(flag("elonezet", true)), sidebar: Cell::new(flag("oldalsav", true)), hidden: Cell::new(flag("rejtett", false)), width: Cell::new(1280), ready: Cell::new(false),
-            job: RefCell::default(), queue: RefCell::default(), clip: RefCell::default(), quitting: Cell::new(false), asking: Cell::new(false), drag: RefCell::default(), pack: Cell::new(0), filtering: Cell::new(false), me: OnceCell::new(),
+            job: RefCell::default(), queue: RefCell::default(), clip: RefCell::default(), quitting: Cell::new(false), asking: Cell::new(false), editor: RefCell::default(), drag: RefCell::default(), pack: Cell::new(0), filtering: Cell::new(false), me: OnceCell::new(),
         });
         let _ = ui.me.set(Rc::downgrade(&ui));
         for p in &ui.panes {
@@ -259,6 +264,7 @@ impl Ui {
             // Méretezés közben nem szabad átrendezni, ezért a következő körben tesszük.
             glib::idle_add_local_once(clone!(#[weak] ui, move || ui.arrange()));
         }));
+        ui.preview.edit.connect_clicked(clone!(#[weak] ui, move |_| ui.edit()));
         let k = gtk::EventControllerKey::builder().propagation_phase(gtk::PropagationPhase::Capture).build();
         k.connect_key_pressed(clone!(#[weak] ui, #[upgrade_or] glib::Propagation::Proceed, move |_, key, _, m| ui.key(key, m)));
         win.add_controller(k);
@@ -408,6 +414,80 @@ impl Ui {
         Dialog::new(&self.win, title).text(t).button(tr("Rendben"), "suggested-action", || {}).show();
     }
 
+    /// Az AppImage maga a program: nem társítás szerint nyílik, hanem elindul.
+    pub fn open_file(self: &Rc<Self>, i: &gio::FileInfo) {
+        let f = file_of(i);
+        match f.path() {
+            Some(p) if is_appimage(i) && !is_trash(&f) => {
+                if i.attribute_uint32("unix::mode") & 0o111 != 0 {
+                    self.run_program(&p);
+                    return;
+                }
+                Dialog::new(&self.win, tr("A futtatás nincs engedélyezve"))
+                    .text(&trf("A „{0}” egy program. Csak akkor engedélyezd, ha megbízol abban, ahonnan letöltötted.", &[&i.display_name()]))
+                    .button(tr("Mégse"), "", || {})
+                    .button(tr("Engedélyezés és futtatás"), "suggested-action", clone!(#[weak(rename_to = ui)] self, move || {
+                        use std::os::unix::fs::PermissionsExt;
+                        let r = std::fs::metadata(&p).and_then(|m| {
+                            let m = m.permissions().mode();
+                            // Aki olvashatja, az futtathassa is.
+                            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(m | (m & 0o444) >> 2))
+                        });
+                        match r {
+                            Ok(()) => ui.run_program(&p),
+                            Err(e) => ui.error(tr("A futtatás nincs engedélyezve"), &e.to_string()),
+                        }
+                    }))
+                    .show();
+            }
+            _ => self.launch(&f),
+        }
+    }
+
+    /// Önállóan fut tovább akkor is, ha a Carint bezárják.
+    fn run_program(self: &Rc<Self>, p: &std::path::Path) {
+        use std::os::unix::process::CommandExt;
+        use std::process::{Command, Stdio};
+        let mut c = Command::new(p);
+        c.current_dir(p.parent().unwrap_or(p)).stdin(Stdio::null()).process_group(0);
+        let name = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let mut child = match c.spawn() {
+            Ok(c) => c,
+            Err(e) => return self.error(tr("Nem indítható el"), &trf("„{0}”: {1}", &[&name, &e])),
+        };
+        let (tx, rx) = async_channel::bounded(1);
+        std::thread::spawn(move || {
+            let t = Instant::now();
+            let bad = child.wait().is_ok_and(|s| !s.success());
+            let _ = tx.send_blocking(bad && t.elapsed().as_secs() < 5);
+        });
+        glib::spawn_future_local(clone!(#[weak(rename_to = ui)] self, async move {
+            if rx.recv().await == Ok(true) {
+                ui.error(tr("A program azonnal leállt"), &trf("„{0}” hibával kilépett. AppImage esetén gyakran a FUSE hiányzik: Debianon a libfuse2t64 vagy a libfuse2 csomag.", &[&name]));
+            }
+        }));
+    }
+
+    /// A kijelölt fájlok megnyitása a beépített szerkesztőben.
+    pub fn edit(self: &Rc<Self>) {
+        let s = self.pane().selected();
+        let v: Vec<gio::File> = match s.as_slice() {
+            // Egyetlen fájlnál a szerkesztő maga nézi meg, szöveg-e.
+            [i] if !is_dir(i) => vec![file_of(i)],
+            many => many.iter().filter(|i| is_text(i)).map(file_of).collect(),
+        };
+        if v.is_empty() || is_trash(&self.pane().dir.borrow()) {
+            return;
+        }
+        let Some(app) = self.win.application() else { return };
+        let open = self.editor.borrow().clone().filter(|e| e.alive());
+        let e = open.unwrap_or_else(|| Editor::new(&app));
+        self.editor.replace(Some(e.clone()));
+        for f in v {
+            e.open(&f);
+        }
+    }
+
     pub fn launch(self: &Rc<Self>, f: &gio::File) {
         let (ui, f) = (self.clone(), f.clone());
         glib::spawn_future_local(async move {
@@ -443,6 +523,7 @@ impl Ui {
                 K::r => { p.reload(); self.discover(); }
                 K::h => { let _ = gtk::prelude::WidgetExt::activate_action(&self.win, "win.rejtett", None); }
                 K::k => self.ask_connect(),
+                K::e => self.edit(),
                 K::t => self.tab_new(),
                 K::w => self.tab_close_current(),
                 K::Tab | K::Page_Down => self.tab_step(1),
@@ -538,6 +619,9 @@ impl Ui {
             if !self.is_dual() && p.selected().first().is_some_and(is_dir) {
                 v.push((tr("Megnyitás új lapon"), "", |u| if let Some(i) = u.pane().selected().first() { u.tab_open(&crate::pane::target(i), true) }));
             }
+            if p.selected().iter().any(is_text) {
+                v.push((tr("Szerkesztés"), "Ctrl+E", Ui::edit));
+            }
             v.push((tr("Megnyitás ezzel"), "", |_| {}));
             v.push(("", "", |_| {}));
             v.push((tr("Másolás…"), "F5", |u| u.transfer(Kind::Copy)));
@@ -628,7 +712,7 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
     fn help(self: &Rc<Self>) {
         let g = gtk::Grid::builder().row_spacing(5).column_spacing(18).build();
         let left = [("F2", tr("Átnevezés")), ("F5 / F6", tr("Másolás / áthelyezés")), ("F7", tr("Új mappa")), ("Del", tr("Kukába")), ("Shift+Del", tr("Végleges törlés")), ("Ctrl+C / X / V", tr("Másolás, kivágás, beillesztés")), (tr("Ctrl+kattintás"), tr("Több fájl kijelölése")), (tr("Ctrl / Shift+áthúzás"), tr("Másolás / áthelyezés")), ("Ctrl+A", tr("Összes kijelölése")), ("A–Z", tr("Ugrás a betűvel kezdődő névre")), ("Ctrl+F", tr("Szűrés")), ("Ctrl+L", tr("Útvonal beírása")), ("F10", tr("Beállítások"))];
-        let right = [("F3", tr("Két panel")), ("F4", tr("Előnézet")), ("F9", tr("Oldalsáv")), ("Ctrl+1 / 2 / 3", tr("Kicsi, közepes, nagy")), ("Ctrl+H", tr("Rejtett fájlok")), ("Ctrl+R", tr("Frissítés")), ("Ctrl+T / Ctrl+W", tr("Új lap, lap bezárása")), ("Ctrl+Tab", tr("Következő lap")), ("F11", tr("Teljes képernyő")), ("Tab", tr("Másik panel")), ("Alt+← / →", tr("Vissza, előre")), ("Alt+Enter", tr("Tulajdonságok")), ("Backspace", tr("Szülőmappa")), ("Ctrl+K", tr("Hálózati meghajtó"))];
+        let right = [("F3", tr("Két panel")), ("F4", tr("Előnézet")), ("F9", tr("Oldalsáv")), ("Ctrl+1 / 2 / 3", tr("Kicsi, közepes, nagy")), ("Ctrl+H", tr("Rejtett fájlok")), ("Ctrl+R", tr("Frissítés")), ("Ctrl+T / Ctrl+W", tr("Új lap, lap bezárása")), ("Ctrl+Tab", tr("Következő lap")), ("F11", tr("Teljes képernyő")), ("Tab", tr("Másik panel")), ("Alt+← / →", tr("Vissza, előre")), ("Alt+Enter", tr("Tulajdonságok")), ("Ctrl+E", tr("Szerkesztés")), ("Backspace", tr("Szülőmappa")), ("Ctrl+K", tr("Hálózati meghajtó"))];
         for (c, list) in [&left[..], &right[..]].iter().enumerate() {
             for (r, (k, t)) in list.iter().enumerate() {
                 g.attach(&gtk::Label::builder().label(*k).xalign(0.0).css_classes(["key"]).build(), c as i32 * 2, r as i32, 1, 1);
@@ -650,6 +734,7 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
         if let Some(f) = v.flag.take() {
             f.store(true, Ordering::Relaxed);
         }
+        v.edit.set_visible(false);
         if !v.root.is_visible() {
             return;
         }
@@ -683,6 +768,7 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
         set_icon(&v.icon, i);
         v.name.set_text(&i.display_name());
         let ct = ctype(i);
+        v.edit.set_visible(is_text(i) && !is_trash(&file_of(i)));
         v.row(0, tr("Típus"), &kind(i));
         if !is_dir(i) {
             v.row(1, tr("Méret"), &size(bytes(i)));

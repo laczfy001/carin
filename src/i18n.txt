@@ -231,3 +231,69 @@ Csak a tulajdonos vagy a rendszergazda módosíthatja a jogokat. | Only the owne
 {0} mappa nem olvasható#1 | {0} folder cannot be read | {0} Ordner nicht lesbar | {0} carpeta no se puede leer | {0} dossier illisible
 Mentés | Save | Speichern | Guardar | Enregistrer
 Bezárás | Close | Schließen | Cerrar | Fermer
+Szerkesztő | Editor | Editor | Editor | Éditeur
+Szerkesztés | Edit | Bearbeiten | Editar | Modifier
+Visszavonás (Ctrl+Z) | Undo (Ctrl+Z) | Rückgängig (Strg+Z) | Deshacer (Ctrl+Z) | Annuler (Ctrl+Z)
+Újra (Ctrl+Shift+Z) | Redo (Ctrl+Shift+Z) | Wiederholen (Strg+Umschalt+Z) | Rehacer (Ctrl+Mayús+Z) | Rétablir (Ctrl+Maj+Z)
+Keresés | Find | Suchen | Buscar | Rechercher
+Csere erre | Replace with | Ersetzen durch | Reemplazar por | Remplacer par
+Csere | Replace | Ersetzen | Reemplazar | Remplacer
+Összes cseréje | Replace all | Alle ersetzen | Reemplazar todo | Tout remplacer
+Mentés más néven… | Save as… | Speichern unter… | Guardar como… | Enregistrer sous…
+Mentés más néven | Save as | Speichern unter | Guardar como | Enregistrer sous
+Ugrás sorra… | Go to line… | Gehe zu Zeile… | Ir a la línea… | Aller à la ligne…
+Ugrás sorra | Go to line | Gehe zu Zeile | Ir a la línea | Aller à la ligne
+Ugrás | Go | Gehen | Ir | Aller
+1 és {0} között | Between 1 and {0} | Zwischen 1 und {0} | Entre 1 y {0} | Entre 1 et {0}
+Sorszámok | Line numbers | Zeilennummern | Números de línea | Numéros de ligne
+Sortörés | Wrap lines | Zeilenumbruch | Ajuste de línea | Retour à la ligne
+Előző találat (Shift+F3) | Previous match (Shift+F3) | Vorheriger Treffer (Umschalt+F3) | Coincidencia anterior (Mayús+F3) | Résultat précédent (Maj+F3)
+Következő találat (F3) | Next match (F3) | Nächster Treffer (F3) | Coincidencia siguiente (F3) | Résultat suivant (F3)
+Kis- és nagybetű számít | Match case | Groß-/Kleinschreibung beachten | Distinguir mayúsculas y minúsculas | Respecter la casse
+Egész szó | Whole word | Ganzes Wort | Palabra completa | Mot entier
+Csak egész szavak | Whole words only | Nur ganze Wörter | Solo palabras completas | Mots entiers uniquement
+Reguláris kifejezés | Regular expression | Regulärer Ausdruck | Expresión regular | Expression régulière
+Hibás minta | Bad pattern | Falsches Muster | Patrón erróneo | Motif erroné
+Nincs | None | Keine | Ninguna | Aucun
+Sima szöveg | Plain text | Reiner Text | Texto sin formato | Texte brut
+Színezés | Highlighting | Hervorhebung | Resaltado | Coloration
+Tabulátor | Tab | Tabulator | Tabulador | Tabulation
+{0} szóköz | {0} spaces | {0} Leerzeichen | {0} espacios | {0} espaces
+Behúzás | Indentation | Einrückung | Sangría | Indentation
+Kódolás a mentéshez | Encoding used for saving | Kodierung beim Speichern | Codificación al guardar | Encodage à l’enregistrement
+Sorvégek | Line endings | Zeilenenden | Finales de línea | Fins de ligne
+Csak olvasható | Read only | Nur lesbar | Solo lectura | Lecture seule
+Mentés… | Saving… | Speichern… | Guardando… | Enregistrement…
+Mentve | Saved | Gespeichert | Guardado | Enregistré
+Mentetlen módosítás | Unsaved changes | Nicht gespeicherte Änderungen | Cambios sin guardar | Modifications non enregistrées
+Mentetlen módosítás, és a fájl a lemezen is megváltozott | Unsaved changes, and the file has also changed on disk | Nicht gespeicherte Änderungen, und die Datei wurde auch auf dem Datenträger geändert | Cambios sin guardar, y el archivo también cambió en el disco | Modifications non enregistrées, et le fichier a aussi changé sur le disque
+{0}. sor, {1}. oszlop | Line {0}, column {1} | Zeile {0}, Spalte {1} | Línea {0}, columna {1} | Ligne {0}, colonne {1}
+Ez nem szerkeszthető fájl. | This is not an editable file. | Diese Datei kann nicht bearbeitet werden. | Este archivo no se puede editar. | Ce fichier n’est pas modifiable.
+A fájl túl nagy a szerkesztőnek ({0}). | The file is too large for the editor ({0}). | Die Datei ist zu groß für den Editor ({0}). | El archivo es demasiado grande para el editor ({0}). | Le fichier est trop volumineux pour l’éditeur ({0}).
+Ez nem tűnik szövegfájlnak | This does not look like a text file | Das scheint keine Textdatei zu sein | Esto no parece un archivo de texto | Ceci ne semble pas être un fichier texte
+A „{0}” olyan adatot tartalmaz, amelyet szövegként mentve tönkretennél. Megnézni meg lehet, módosítani nem. | “{0}” contains data that saving as text would destroy. You can view it, but not change it. | „{0}“ enthält Daten, die beim Speichern als Text zerstört würden. Sie können sie ansehen, aber nicht ändern. | «{0}» contiene datos que se dañarían al guardarlos como texto. Puede verlos, pero no modificarlos. | « {0} » contient des données qu’un enregistrement en texte détruirait. Vous pouvez les voir, mais pas les modifier.
+Megnyitás olvasásra | Open read-only | Schreibgeschützt öffnen | Abrir en solo lectura | Ouvrir en lecture seule
+Ez a kódolás nem elég | This encoding is not enough | Diese Kodierung reicht nicht | Esta codificación no basta | Cet encodage ne suffit pas
+A szövegben olyan betű is van, amely {0} kódolással nem írható le. | The text contains characters that {0} cannot store. | Der Text enthält Zeichen, die {0} nicht darstellen kann. | El texto contiene caracteres que {0} no puede representar. | Le texte contient des caractères que {0} ne peut pas représenter.
+Mentés UTF-8 kódolással | Save as UTF-8 | Als UTF-8 speichern | Guardar como UTF-8 | Enregistrer en UTF-8
+A fájl közben megváltozott | The file has changed | Die Datei wurde geändert | El archivo ha cambiado | Le fichier a changé
+Egy másik program módosította a „{0}” fájlt, mióta megnyitottad. Ha a tiédet tartod meg, a másik változat elvész. | Another program changed “{0}” after you opened it. If you keep yours, the other version is lost. | Ein anderes Programm hat „{0}“ nach dem Öffnen geändert. Wenn Sie Ihre Version behalten, geht die andere verloren. | Otro programa modificó «{0}» después de que lo abriera. Si conserva la suya, la otra versión se pierde. | Un autre programme a modifié « {0} » depuis son ouverture. Si vous gardez la vôtre, l’autre version est perdue.
+Betöltöm az újat | Load the new one | Neue laden | Cargar la nueva | Charger la nouvelle
+Megtartom az enyémet | Keep mine | Meine behalten | Conservar la mía | Garder la mienne
+Rendszergazdai jog kell | Administrator rights needed | Administratorrechte nötig | Se necesitan permisos de administrador | Droits d’administrateur requis
+A „{0}” fájlt ezzel a felhasználóval nem lehet írni. A rendszer bekéri a rendszergazdai jelszót. | This user cannot write to “{0}”. The system will ask for the administrator password. | Dieser Benutzer kann „{0}“ nicht schreiben. Das System fragt nach dem Administratorpasswort. | Este usuario no puede escribir en «{0}». El sistema pedirá la contraseña de administrador. | Cet utilisateur ne peut pas écrire dans « {0} ». Le système demandera le mot de passe administrateur.
+Mentés rendszergazdaként | Save as administrator | Als Administrator speichern | Guardar como administrador | Enregistrer en administrateur
+A mentés nem sikerült | Saving failed | Speichern fehlgeschlagen | No se pudo guardar | Échec de l’enregistrement
+Hiányzik a pkexec program, ezért a rendszergazdai jelszót nem lehet bekérni. | The pkexec program is missing, so the administrator password cannot be requested. | Das Programm pkexec fehlt, daher kann das Administratorpasswort nicht abgefragt werden. | Falta el programa pkexec, por lo que no se puede pedir la contraseña de administrador. | Le programme pkexec est absent, le mot de passe administrateur ne peut donc pas être demandé.
+A jelszót nem lehetett bekérni. dwm és i3 alatt ehhez egy polkit-ügynöknek is futnia kell, például az lxpolkit programnak. | The password could not be requested. Under dwm and i3 a polkit agent must be running too, for example lxpolkit. | Das Passwort konnte nicht abgefragt werden. Unter dwm und i3 muss dafür auch ein polkit-Agent laufen, zum Beispiel lxpolkit. | No se pudo pedir la contraseña. En dwm e i3 también debe ejecutarse un agente polkit, por ejemplo lxpolkit. | Le mot de passe n’a pas pu être demandé. Sous dwm et i3, un agent polkit doit aussi être lancé, par exemple lxpolkit.
+Ismeretlen hiba | Unknown error | Unbekannter Fehler | Error desconocido | Erreur inconnue
+Mented a módosításokat? | Save your changes? | Änderungen speichern? | ¿Guardar los cambios? | Enregistrer les modifications ?
+A „{0}” fájlban mentetlen módosítás van. Ha nem mented, elvész. | “{0}” has unsaved changes. They are lost if you do not save. | „{0}“ hat nicht gespeicherte Änderungen. Ohne Speichern gehen sie verloren. | «{0}» tiene cambios sin guardar. Si no los guarda, se perderán. | « {0} » contient des modifications non enregistrées. Sans enregistrement, elles seront perdues.
+Elvetés | Discard | Verwerfen | Descartar | Abandonner
+A futtatás nincs engedélyezve | Running is not allowed | Ausführen ist nicht erlaubt | La ejecución no está permitida | L’exécution n’est pas autorisée
+A „{0}” egy program. Csak akkor engedélyezd, ha megbízol abban, ahonnan letöltötted. | “{0}” is a program. Allow it only if you trust where you downloaded it from. | „{0}“ ist ein Programm. Erlauben Sie es nur, wenn Sie der Quelle vertrauen. | «{0}» es un programa. Permítalo solo si confía en el lugar de donde lo descargó. | « {0} » est un programme. Autorisez-le seulement si vous faites confiance à sa source.
+Engedélyezés és futtatás | Allow and run | Erlauben und ausführen | Permitir y ejecutar | Autoriser et exécuter
+Nem indítható el | Cannot be started | Start nicht möglich | No se puede iniciar | Impossible à lancer
+A program azonnal leállt | The program stopped at once | Das Programm wurde sofort beendet | El programa se detuvo enseguida | Le programme s’est arrêté aussitôt
+„{0}” hibával kilépett. AppImage esetén gyakran a FUSE hiányzik: Debianon a libfuse2t64 vagy a libfuse2 csomag. | “{0}” exited with an error. For an AppImage, FUSE is often missing: on Debian, the libfuse2t64 or libfuse2 package. | „{0}“ wurde mit einem Fehler beendet. Bei AppImages fehlt oft FUSE: unter Debian das Paket libfuse2t64 oder libfuse2. | «{0}» terminó con un error. En los AppImage suele faltar FUSE: en Debian, el paquete libfuse2t64 o libfuse2. | « {0} » s’est terminé avec une erreur. Pour un AppImage, il manque souvent FUSE : sous Debian, le paquet libfuse2t64 ou libfuse2.
+Futtatható programként | Can be run as a program | Als Programm ausführbar | Se puede ejecutar como programa | Exécutable comme programme

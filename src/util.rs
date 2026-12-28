@@ -72,6 +72,29 @@ pub fn is_image(i: &gio::FileInfo) -> bool {
     i.file_type() == gio::FileType::Regular && ctype(i).starts_with("image/")
 }
 
+/// Szövegként szerkeszthető-e. Üres és ismeretlen típusú kis fájlnál is igaz: azt a szerkesztő dönti el.
+pub fn is_text(i: &gio::FileInfo) -> bool {
+    if i.file_type() != gio::FileType::Regular {
+        return false;
+    }
+    let ct = ctype(i);
+    let n = i.display_name().to_lowercase();
+    gio::content_type_is_a(&ct, "text/plain")
+        || ct.starts_with("text/")
+        || matches!(ct.as_str(), "" | "application/x-zerosize" | "application/json" | "application/xml" | "application/toml" | "application/yaml" | "application/x-yaml" | "application/x-shellscript" | "application/x-desktop" | "application/javascript" | "application/sql" | "image/svg+xml")
+        || [".nix", ".conf", ".config", ".cfg", ".ini", ".toml", ".yml", ".yaml", ".lock", ".env", ".service", ".rules", ".md", ".txt", ".log", ".srt"].iter().any(|e| n.ends_with(e))
+        || ct == "application/octet-stream" && !n[1.min(n.len())..].contains('.') && bytes(i) < 1_000_000
+}
+
+pub fn is_appimage(i: &gio::FileInfo) -> bool {
+    i.file_type() == gio::FileType::Regular && (matches!(ctype(i).as_str(), "application/vnd.appimage" | "application/x-iso9660-appimage" | "application/x-appimage") || i.display_name().to_lowercase().ends_with(".appimage"))
+}
+
+/// Olyan fájl, amelynek a futtatása értelmes: AppImage, program vagy parancsfájl.
+pub fn is_program(i: &gio::FileInfo) -> bool {
+    is_appimage(i) || i.file_type() == gio::FileType::Regular && gio::content_type_can_be_executable(&ctype(i)) && !ctype(i).eq("text/plain")
+}
+
 /// A képet csak akkor olvassuk be, ha elérhető útvonalon, és hálózatról nem túl nagy.
 pub fn image_path(i: &gio::FileInfo) -> Option<PathBuf> {
     let mut f = file_of(i);

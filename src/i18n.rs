@@ -74,6 +74,10 @@ pub fn trn(key: &'static str, n: u64) -> String {
     fill(t.unwrap_or_else(|| tr(key)), &[&n])
 }
 
+pub fn is_hungarian() -> bool {
+    LANGS[lang()] == "hu"
+}
+
 /// Tizedesjel az adott nyelven.
 pub fn decimal() -> &'static str {
     if LANGS[lang()] == "en" { "." } else { "," }
@@ -105,7 +109,7 @@ mod tests {
     /// Minden, amit a forrás kér, szerepel a táblában, és a táblában nincs felesleges sor.
     #[test]
     fn minden_szoveg_le_van_forditva() {
-        let src = [include_str!("ops.rs"), include_str!("util.rs"), include_str!("dialogs.rs"), include_str!("dnd.rs"), include_str!("openwith.rs"), include_str!("props.rs"), include_str!("sidebar.rs"), include_str!("pane.rs"), include_str!("tabs.rs"), include_str!("ui.rs")].join("\n");
+        let src = [include_str!("ops.rs"), include_str!("util.rs"), include_str!("dialogs.rs"), include_str!("dnd.rs"), include_str!("editor.rs"), include_str!("openwith.rs"), include_str!("props.rs"), include_str!("sidebar.rs"), include_str!("pane.rs"), include_str!("tabs.rs"), include_str!("ui.rs")].join("\n");
         let mut used = HashSet::new();
         for f in ["tr(\"", "trf(\"", "trn(\""] {
             for (i, _) in src.match_indices(f) {

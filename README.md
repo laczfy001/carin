@@ -29,7 +29,7 @@ Arch alatt az SMB-hez a `gvfs-smb` csomag is kell.
 
 ## Fordítás forrásból
 
-Rust 1.85, GTK 4.12 és `glib-compile-resources` kell hozzá (Debianon: `cargo libgtk-4-dev`).
+Rust 1.85, GTK 4.12, GtkSourceView 5 és `glib-compile-resources` kell hozzá (Debianon: `cargo libgtk-4-dev libgtksourceview-5-dev`).
 
     cargo test
     cargo build --release

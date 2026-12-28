@@ -169,6 +169,8 @@ impl Rows {
 
 /// A Jogok lap állapota.
 struct Rights {
+    /// A három futtatási jog egy kapcsolóként, az Általános lapra.
+    run: gtk::CheckButton,
     page: gtk::Box,
     boxes: Vec<gtk::CheckButton>,
     group: Option<(gtk::DropDown, Vec<u32>)>,
@@ -234,13 +236,26 @@ impl Rights {
         if !can {
             page.append(&dialogs::text(tr("Csak a tulajdonos vagy a rendszergazda módosíthatja a jogokat.")));
         }
-        let me = Rc::new(Self { page, boxes, group, inside, old, gid });
+        let run = gtk::CheckButton::builder().label(tr("Futtatható programként")).sensitive(can).active(old & 0o100 != 0).build();
+        let me = Rc::new(Self { run, page, boxes, group, inside, old, gid });
         let show = clone!(#[weak] me, #[weak] sum, move || sum.set_text(&format!("{}  {:03o}", mode(me.mode()), me.mode())));
         show();
         for b in &me.boxes {
             let show = show.clone();
             b.connect_toggled(move |_| show());
         }
+        let quiet: Rc<Cell<bool>> = Rc::default();
+        me.run.connect_toggled(clone!(#[weak] me, #[strong] quiet, move |b| if !quiet.replace(true) {
+            // Aki olvashatja, az futtathassa is.
+            for c in me.boxes.chunks(3) {
+                c[2].set_active(b.is_active() && c[0].is_active());
+            }
+            quiet.set(false);
+        }));
+        me.boxes[2].connect_toggled(clone!(#[weak] me, move |b| if !quiet.replace(true) {
+            me.run.set_active(b.is_active());
+            quiet.set(false);
+        }));
         me
     }
 }
@@ -376,6 +391,9 @@ impl Ui {
         let mut rights = None;
         if !trash && i.has_attribute("unix::mode") {
             let p = Rights::new(&f, &i);
+            if is_program(&i) {
+                r.widget(tr("Futtatás"), &p.run);
+            }
             let st = gtk::Stack::builder().vhomogeneous(true).build();
             st.add_titled(&general, None, tr("Általános"));
             st.add_titled(&p.page, None, tr("Jogok"));

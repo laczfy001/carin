@@ -1,6 +1,7 @@
 mod archive;
 mod dialogs;
 mod dnd;
+mod editor;
 mod i18n;
 mod openwith;
 mod ops;

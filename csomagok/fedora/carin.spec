@@ -13,6 +13,7 @@ BuildRequires:  cargo
 BuildRequires:  rust >= 1.85
 BuildRequires:  gcc
 BuildRequires:  pkgconfig(gtk4) >= 4.12
+BuildRequires:  pkgconfig(gtksourceview-5)
 BuildRequires:  glib2-devel
 BuildRequires:  desktop-file-utils
 BuildRequires:  bsdtar
@@ -25,7 +26,10 @@ Recommends:     rsvg-pixbuf-loader
 Recommends:     gvfs
 Recommends:     gvfs-smb
 Recommends:     gnome-keyring
+Recommends:     glibc-gconv-extra
+Recommends:     polkit
 Suggests:       cifs-utils
+Suggests:       fuse-libs
 
 %description
 Carin is a file manager with two panes or tabs, three view sizes, previews,

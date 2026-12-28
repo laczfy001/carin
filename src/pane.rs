@@ -621,7 +621,7 @@ impl Pane {
         if is_dir(i) {
             self.go(&target(i));
         } else {
-            self.ui().launch(&file_of(i));
+            self.ui().open_file(i);
         }
     }
 

@@ -15,7 +15,7 @@
 
         # A glib adja a glib-compile-resources programot, a wrapGAppsHook4 a témákat és ikonokat.
         nativeBuildInputs = with pkgs; [ pkg-config glib wrapGAppsHook4 ];
-        buildInputs = with pkgs; [ gtk4 librsvg adwaita-icon-theme shared-mime-info ];
+        buildInputs = with pkgs; [ gtk4 gtksourceview5 librsvg adwaita-icon-theme shared-mime-info ];
 
         # A ki- és betömörítéshez a bsdtar kell.
         nativeCheckInputs = [ pkgs.libarchive ];

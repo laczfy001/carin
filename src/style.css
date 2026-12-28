@@ -40,3 +40,11 @@ popover.carin button { font-weight: normal; padding: 5px 10px; }
 .carin columnview cell > *:drop(active), .carin gridview > child > *:drop(active), .carin .side button:drop(active) { background: alpha(@theme_selected_bg_color, .35); outline: 2px solid @theme_selected_bg_color; border-radius: 4px; }
 .dragged { padding: 6px 10px; border: 1px solid @theme_selected_bg_color; }
 .carin label.error { color: mix(@theme_fg_color, #ff2a2a, .55); font-weight: bold; }
+.carin.editor .texts { border: 1px solid @borders; border-radius: 6px; }
+.carin.editor .texts > header { padding: 0 4px; }
+.carin.editor .texts tab { min-height: 28px; padding: 2px 8px; }
+.carin.editor .texts tab button.tabclose { min-width: 18px; min-height: 18px; padding: 1px; }
+.carin.editor textview, .carin.editor textview text { background-color: @theme_base_color; color: @theme_text_color; }
+.carin.editor textview.view { font-size: 1.04em; }
+.carin.editor textview gutter { background-color: @theme_base_color; color: alpha(@theme_text_color, .62); }
+.carin.editor dropdown.flat > button { background: none; border-color: transparent; box-shadow: none; font-weight: normal; font-size: .92em; padding: 2px 8px; min-height: 24px; }
