@@ -171,6 +171,34 @@ fn temp(dir: &Path) -> PathBuf {
     dir.join(format!(".carin-{}-t{}.resz", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)))
 }
 
+/// A formátum saját kibontója, ha nincs bsdcat. (A Fedora például külön csomagban adja.)
+fn own_tool(name: &str) -> &'static str {
+    match ext_of(name, &SINGLES) {
+        Some(".bz2") => "bzip2",
+        Some(".xz" | ".lzma") => "xz",
+        Some(".zst") => "zstd",
+        Some(".lz4") => "lz4",
+        _ => "gzip",
+    }
+}
+
+/// Egyetlen tömörített fájl kibontása az első telepített programmal.
+fn unpack_single(file: &Path, to: &Path, tools: &[&str], w: &dyn Watch) -> Result<(), Fail> {
+    let mut last = Err(Fail::Missing);
+    for t in tools {
+        let mut c = Command::new(t);
+        if *t != "bsdcat" {
+            c.arg("-dc");
+        }
+        c.arg(file).stdout(fs::File::create(to)?);
+        last = run(c, b"", true, w, |pid| read_pos(pid, file));
+        if !matches!(last, Err(Fail::Missing)) {
+            break;
+        }
+    }
+    last
+}
+
 /// Kitömörít a `dir` mappába. Ha a csomagban egyetlen elem van, az kerül oda, különben egy, a csomagról elnevezett mappa.
 pub fn extract(file: &Path, dir: &Path, password: Option<&str>, w: &dyn Watch) -> Result<PathBuf, Fail> {
     let file = &fs::canonicalize(file)?;
@@ -179,10 +207,7 @@ pub fn extract(file: &Path, dir: &Path, password: Option<&str>, w: &dyn Watch) -
     let pos = |pid| read_pos(pid, file);
     let r = (|| {
         if is_single(&name) {
-            let out = fs::File::create_new(&tmp)?;
-            let mut c = Command::new("bsdcat");
-            c.arg(file).stdout(out);
-            run(c, b"", true, w, pos)?;
+            unpack_single(file, &tmp, &["bsdcat", own_tool(&name)], w)?;
             let to = free_name(dir, stem(&name));
             fs::rename(&tmp, &to)?;
             return Ok(to);
@@ -403,6 +428,12 @@ mod tests {
         assert!(Command::new("gzip").arg(d.join("napló.txt")).status().unwrap().success());
         assert_eq!(extract(&d.join("napló.txt.gz"), &d, None, &Free).unwrap(), d.join("napló.txt"));
         assert_eq!(fs::read_to_string(d.join("napló.txt")).unwrap(), "sorok");
+        // bsdcat nélkül (Fedora) a formátum saját programja bontja ki.
+        let ki = d.join("ki.txt");
+        unpack_single(&d.join("napló.txt.gz"), &ki, &["nincs-ilyen-program", own_tool("napló.txt.gz")], &Free).unwrap();
+        assert_eq!(fs::read_to_string(&ki).unwrap(), "sorok");
+        assert!(matches!(unpack_single(&d.join("napló.txt.gz"), &ki, &["nincs-ilyen-program"], &Free), Err(Fail::Missing)));
+        assert_eq!((own_tool("a.XZ"), own_tool("a.zst"), own_tool("a.bz2")), ("xz", "zstd", "bzip2"));
         wipe(&d);
     }
 }
