@@ -113,3 +113,8 @@ dwm és i3 alatt a `~/.config/gtk-4.0/settings.ini`, ennek hiányában a `~/.con
 | `src/theme.rs` | a rendszer témájának követése |
 | `src/style.css` | elrendezés |
 | `src/skin.css` | vezérlők a csak GTK3-as témákhoz |
+
+## Licenc
+
+A Carin szabad szoftver, a [GNU General Public License 3-as változata](LICENSE) (GPL-3.0-only) szerint használható,
+módosítható és terjeszthető. Garancia nincs hozzá.

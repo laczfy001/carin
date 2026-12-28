@@ -10,6 +10,7 @@ D=$(mktemp -d)
 trap 'rm -rf "$D"' EXIT
 chmod 755 "$D"
 DESTDIR="$D" ./install.sh
+install -Dm644 data/copyright "$D/usr/share/doc/carin/copyright"
 mkdir "$D/DEBIAN"
 cat > "$D/DEBIAN/control" <<C
 Package: carin

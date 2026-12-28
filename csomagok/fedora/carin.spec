@@ -6,7 +6,7 @@ Name:           carin
 Version:        %{carin_version}
 Release:        1%{?dist}
 Summary:        Two-pane graphical file manager
-License:        LicenseRef-Unspecified
+License:        GPL-3.0-only
 Source0:        carin-%{version}.tar.gz
 
 BuildRequires:  cargo
@@ -43,6 +43,7 @@ desktop-file-validate data/hu.carin.Carin.desktop
 DESTDIR=%{buildroot} PREFIX=%{_prefix} ./install.sh
 
 %files
+%license LICENSE
 %{_bindir}/carin
 %{_datadir}/applications/hu.carin.Carin.desktop
 %{_datadir}/icons/hicolor/*/apps/hu.carin.Carin.*

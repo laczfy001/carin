@@ -23,6 +23,7 @@
 
         meta = {
           description = "Two-pane graphical file manager with tabs, previews and network drives";
+          license = lib.licenses.gpl3Only;
           mainProgram = "carin";
           platforms = lib.platforms.linux;
         };

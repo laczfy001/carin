@@ -563,7 +563,7 @@ impl Ui {
     fn about(self: &Rc<Self>) {
 let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).build();
         let name = gtk::Label::new(Some(&trf("Kétpaneles fájlkezelő, {0} változat", &[&env!("CARGO_PKG_VERSION")])));
-        Dialog::new(&self.win, "Carin").add(&logo).add(&name).button(tr("Rendben"), "suggested-action", || {}).show();
+        Dialog::new(&self.win, "Carin").add(&logo).add(&name).add(&gtk::Label::new(Some("© 2026 The Carin authors · GPL-3.0"))).button(tr("Rendben"), "suggested-action", || {}).show();
     }
 
     fn help(self: &Rc<Self>) {
