@@ -61,6 +61,15 @@ Ha a Thunar kérdés nélkül eléri a meghajtóidat, akkor nincs teendőd.
 
 A felugró ablakok mindkettőben maguktól lebegnek.
 
+## Tömörített fájlok
+
+A jobb gombos menüből: **Kitömörítés ide**, **Kitömörítés máshová…** és **Betömörítés…**
+
+- kitömöríthető: zip, 7z, rar, tar (gz, bz2, xz, zst…), iso, cab, gz és hasonlók; a jelszavas zip is
+- készíthető: zip, tar.gz, tar.xz, tar.zst, 7z
+
+Meglévő fájlt egyik sem ír felül. A munkát a `bsdtar` program végzi (Debian: `libarchive-tools`, Fedora: `bsdtar`, Arch: `libarchive`).
+
 ## Hálózat
 
 A címsorba (Ctrl+L, vagy kattintás az útvonal üres részére) és a felső mezőbe is írható cím:
@@ -103,6 +112,8 @@ dwm és i3 alatt a `~/.config/gtk-4.0/settings.ini`, ennek hiányában a `~/.con
 | Fájl | Feladat |
 |---|---|
 | `src/ops.rs` | másolás, áthelyezés, törlés háttérszálon, tesztekkel |
+| `src/archive.rs` | ki- és betömörítés, tesztekkel |
+| `src/openwith.rs` | Megnyitás ezzel |
 | `src/pane.rs` | egy fájlpanel és a három nézet |
 | `src/tabs.rs` | lapok egypaneles módban |
 | `src/sidebar.rs` | oldalsáv, hálózat, Thunar-átvétel |

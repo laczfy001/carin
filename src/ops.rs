@@ -5,13 +5,14 @@
 //!  * áthelyezéskor a forrás csak sikeres és ellenőrzött másolás után törlődik;
 //!  * megszakításkor félkész fájl nem marad.
 
+use crate::archive::{self, Fail};
 use gtk::gio::{self, prelude::*, FileCopyFlags, FileQueryInfoFlags, FileType, IOErrorEnum};
 use crate::i18n::tr;
 use gtk::glib;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -22,6 +23,10 @@ pub enum Kind {
     Delete,
     /// Visszaállítás a kukából az eredeti helyre.
     Restore,
+    /// Kitömörítés a célmappába.
+    Extract,
+    /// Betömörítés: a cél maga a létrejövő csomag.
+    Compress,
 }
 
 #[derive(Clone, Debug)]
@@ -57,6 +62,8 @@ pub struct Side {
 pub enum Question {
     Conflict { name: String, dest: String, src: Side, dst: Side },
     Error { name: String, text: String },
+    /// Jelszóval védett csomag. A beírt jelszó a tárolóba kerül.
+    Password { name: String, again: bool, slot: Arc<Mutex<String>> },
 }
 
 #[derive(Clone, Debug, Default)]
@@ -100,6 +107,15 @@ impl Control {
 }
 
 struct Stop;
+
+fn pack_error(e: Fail) -> glib::Error {
+    match e {
+        Fail::Cancelled => glib::Error::new(IOErrorEnum::Cancelled, tr("Megszakítva")),
+        Fail::Missing => glib::Error::new(IOErrorEnum::NotFound, tr("Ehhez a bsdtar program kell. A csomag neve Debianon libarchive-tools, Fedorán bsdtar, Archon libarchive.")),
+        Fail::Password => glib::Error::new(IOErrorEnum::PermissionDenied, "passphrase"),
+        Fail::Text(t) => glib::Error::new(IOErrorEnum::Failed, &t),
+    }
+}
 const NOFOLLOW: FileQueryInfoFlags = FileQueryInfoFlags::NOFOLLOW_SYMLINKS;
 const ATTRS: &str = "standard::type,standard::size,standard::name,standard::display-name,time::modified,id::file,id::filesystem";
 const NONE: Option<&gio::Cancellable> = None;
@@ -225,6 +241,29 @@ fn children(dir: &gio::File, c: &gio::Cancellable) -> Result<Vec<PathBuf>, glib:
     Ok(v)
 }
 
+/// A tömörítő ezen át látja a megszakítást és jelenti a haladást.
+struct Eye<'a> {
+    m: &'a Meter,
+    start: u64,
+    size: u64,
+}
+
+impl archive::Watch for Eye<'_> {
+    fn cancelled(&self) -> bool {
+        self.m.ctl.cancel.is_cancelled()
+    }
+    fn paused(&self) -> bool {
+        self.m.ctl.paused.load(Ordering::SeqCst)
+    }
+    fn progress(&self, done: u64) {
+        self.m.p.borrow_mut().done = self.start + done.min(self.size);
+        // Szünetben itt nem várunk: a tömörítőt a hívó állítja meg.
+        if !self.paused() {
+            self.m.tick(false);
+        }
+    }
+}
+
 impl Worker {
     fn c(&self) -> gio::Cancellable {
         self.m.ctl.cancel.clone()
@@ -307,6 +346,9 @@ impl Worker {
             }
             return Ok(());
         }
+        if matches!(job.kind, Kind::Extract | Kind::Compress) {
+            return self.pack(job, &sources);
+        }
         for f in &sources {
             let (b, n) = self.scan(&trashed(f).map_or(f.clone(), |t| t.0))?;
             let mut p = self.m.p.borrow_mut();
@@ -358,6 +400,66 @@ impl Worker {
                     let _ = info.delete(NONE);
                 }
             }
+        }
+        Ok(())
+    }
+
+    fn pack(&mut self, job: &Job, sources: &[gio::File]) -> Result<(), Stop> {
+        let local = |f: &gio::File| f.path().ok_or_else(|| glib::Error::new(IOErrorEnum::NotSupported, tr("Ezen a helyen nem lehet tömöríteni. Másold előbb a saját gépedre.")));
+        let Some(dest) = job.dest.as_ref().map(|d| gio::File::for_uri(d)) else { return Ok(()) };
+        for f in sources {
+            let (b, n) = self.scan(f)?;
+            let mut p = self.m.p.borrow_mut();
+            p.total += b;
+            p.files_total += n;
+        }
+        if job.kind == Kind::Compress {
+            let name = display(&dest);
+            self.m.p.borrow_mut().current = name.clone();
+            let size = self.m.p.borrow().total;
+            self.attempt(&name, |w| {
+                let to = local(&dest)?;
+                let dir = local(&sources[0].parent().unwrap_or_else(|| dest.clone()))?;
+                let names: Vec<_> = sources.iter().filter_map(|f| f.basename()).map(|b| b.into_os_string()).collect();
+                archive::compress(&dir, &names, &to, &Eye { m: &w.m, start: 0, size }).map(|_| ()).map_err(pack_error)
+            })?;
+            return Ok(());
+        }
+        let mut start = 0;
+        for f in sources {
+            self.check()?;
+            let name = display(f);
+            self.m.p.borrow_mut().current = name.clone();
+            let size = f.query_info(ATTRS, NOFOLLOW, NONE).map_or(0, |i| i.size().max(0) as u64);
+            let slot: Arc<Mutex<String>> = Arc::default();
+            let mut again = false;
+            loop {
+                let need = Cell::new(false);
+                let done = self.attempt(&name, |w| {
+                    let pw = slot.lock().map(|s| s.clone()).unwrap_or_default();
+                    match archive::extract(&local(f)?, &local(&dest)?, Some(&pw).filter(|p| !p.is_empty()).map(|p| p.as_str()), &Eye { m: &w.m, start, size }) {
+                        Ok(_) => Ok(()),
+                        Err(Fail::Password) => {
+                            need.set(true);
+                            Ok(())
+                        }
+                        Err(e) => Err(pack_error(e)),
+                    }
+                })?;
+                if done.is_none() || !need.get() {
+                    break;
+                }
+                let a = self.ask(Question::Password { name: name.clone(), again, slot: slot.clone() })?;
+                if a.choice == Choice::Skip {
+                    self.sum.skipped += 1;
+                    break;
+                }
+                again = true;
+            }
+            start += size;
+            let mut p = self.m.p.borrow_mut();
+            p.done = start;
+            p.files_done += 1;
         }
         Ok(())
     }

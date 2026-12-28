@@ -70,6 +70,27 @@ pub fn home() -> gio::File {
     gio::File::for_path(glib::home_dir())
 }
 
+/// Kisbetű ékezet nélkül.
+fn plain_letter(c: char) -> char {
+    match c {
+        'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'í' | 'ì' | 'î' | 'ï' => 'i',
+        'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ő' => 'o',
+        'ú' | 'ù' | 'û' | 'ü' | 'ű' => 'u',
+        'ç' => 'c',
+        'ñ' => 'n',
+        'ß' => 's',
+        c => c,
+    }
+}
+
+/// A név ezzel kezdődik-e. Az ékezet nélkül gépelt betű az ékezetesre is illik, fordítva nem.
+pub fn starts_with(name: &str, key: &str) -> bool {
+    let mut n = name.chars().flat_map(|c| c.to_lowercase());
+    key.chars().all(|k| n.next().is_some_and(|c| c == k || plain_letter(c) == k))
+}
+
 pub fn is_trash(f: &gio::File) -> bool {
     f.has_uri_scheme("trash")
 }
@@ -262,6 +283,11 @@ mod tests {
         assert_eq!(v.len(), 2);
         assert_eq!(v[0].name, "NAS média");
         assert_eq!(v[1].uri, "sftp://pista@iroda/munka");
+    }
+    #[test]
+    fn nevkezdet() {
+        assert!(starts_with("Árvíz.txt", "ar") && starts_with("Árvíz.txt", "ár") && starts_with("ŐSZ", "o"));
+        assert!(!starts_with("Arany", "ár") && !starts_with("a", "ab"));
     }
     #[test]
     fn cimek() {

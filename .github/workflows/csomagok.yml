@@ -28,7 +28,7 @@ jobs:
       - name: Fordítóeszközök
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends cargo rustc gcc pkg-config libgtk-4-dev libglib2.0-dev-bin desktop-file-utils shared-mime-info ca-certificates
+          apt-get install -y --no-install-recommends cargo rustc gcc pkg-config libgtk-4-dev libglib2.0-dev-bin desktop-file-utils shared-mime-info ca-certificates libarchive-tools zip
       - run: cargo test --locked
       - run: desktop-file-validate data/hu.carin.Carin.desktop
       - run: KI=ki sh csomagok/debian/deb.sh
@@ -50,7 +50,7 @@ jobs:
       options: --shm-size=1g
     steps:
       - name: Fordítóeszközök
-        run: dnf install -y cargo rust gcc rpm-build gtk4-devel glib2-devel desktop-file-utils shared-mime-info tar gzip git
+        run: dnf install -y cargo rust gcc rpm-build gtk4-devel glib2-devel desktop-file-utils shared-mime-info tar gzip git bsdtar zip
       - uses: actions/checkout@v7
       - run: KI=ki sh csomagok/fedora/rpm.sh
       - name: Telepítési próba
@@ -71,7 +71,7 @@ jobs:
       options: --shm-size=1g
     steps:
       - name: Fordítóeszközök
-        run: pacman -Syu --noconfirm --needed base-devel git rust gtk4 glib2-devel librsvg adwaita-icon-theme
+        run: pacman -Syu --noconfirm --needed base-devel git rust gtk4 glib2-devel librsvg adwaita-icon-theme libarchive zip
       - uses: actions/checkout@v7
       - name: Csomag
         # A makepkg rendszergazdaként nem futtatható.

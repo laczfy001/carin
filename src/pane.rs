@@ -47,6 +47,8 @@ pub struct Pane {
     quiet: Cell<bool>,
     watch: RefCell<Option<gio::FileMonitor>>,
     waiting: Cell<bool>,
+    /// Begépelt névkezdet és az utolsó betű ideje.
+    typed: RefCell<(String, Option<std::time::Instant>)>,
     /// Az utolsó nem üres kijelölés első sora.
     last: Cell<u32>,
     /// Törlés után a kijelölés a helyére lépő fájlra ugrik.
@@ -184,7 +186,7 @@ impl Pane {
 
         let me = Rc::new(Self {
             idx, root, ui: OnceCell::new(), dir: RefCell::new(home()), view: Cell::new(9), sel, filter_text, show_hidden, filter, keys, store, loading: Cell::new(false), broken: Cell::new(false), round: Cell::new(0), dirty: Cell::new(false), col, grid, stack, bin, head, crumbs, entry,
-            views, msg, stat, free, hist: RefCell::default(), ahead: RefCell::default(), want: RefCell::default(), pending: RefCell::default(), quiet: Cell::new(false), watch: RefCell::default(), waiting: Cell::new(false), last: Cell::new(0), refill: Cell::new(false),
+            views, msg, stat, free, hist: RefCell::default(), ahead: RefCell::default(), want: RefCell::default(), pending: RefCell::default(), quiet: Cell::new(false), watch: RefCell::default(), waiting: Cell::new(false), typed: RefCell::default(), last: Cell::new(0), refill: Cell::new(false),
         });
         me.columns(by_name, by_size, by_date, &sortbar);
         me.wire();
@@ -438,6 +440,34 @@ impl Pane {
         (0..self.sel.n_items()).find(|p| self.sel.item(*p).and_downcast::<gio::FileInfo>().is_some_and(|i| i.name().to_string_lossy() == name))
     }
 
+    /// Gépelésre a megfelelő nevű elemre ugrik. Ugyanaz a betű ismételve a következőre lép,
+    /// gyors egymásutánban több betű a név elejét adja meg. Igaz, ha a billentyűt felhasználta.
+    pub fn type_ahead(self: &Rc<Self>, c: char) -> bool {
+        let n = self.sel.n_items();
+        let mut t = self.typed.borrow_mut();
+        if t.1.is_none_or(|w| w.elapsed().as_millis() > 900) {
+            t.0.clear();
+        }
+        // Magában a szóköz a kijelölésé, csak név közben számít betűnek.
+        if n == 0 || (t.0.is_empty() && c.is_whitespace()) {
+            return false;
+        }
+        t.0.extend(c.to_lowercase());
+        t.1 = Some(std::time::Instant::now());
+        let one = t.0.chars().next().filter(|f| t.0.chars().all(|c| c == *f));
+        let key = one.map_or_else(|| t.0.clone(), String::from);
+        drop(t);
+        let s = self.sel.selection();
+        let cur = if s.is_empty() { None } else { Some(s.nth(0)) };
+        // Egy betűnél a következő találat kell, több betűnél a mostani is jó lehet.
+        let from = cur.map_or(0, |c| c + one.is_some() as u32);
+        let hit = (0..n).map(|k| (from + k) % n).find(|p| self.sel.item(*p).and_downcast::<gio::FileInfo>().is_some_and(|i| starts_with(&i.display_name(), &key)));
+        if let Some(p) = hit {
+            self.jump(p);
+        }
+        true
+    }
+
     fn jump(self: &Rc<Self>, p: u32) {
         let active = self.root.has_css_class("active");
         let Some(item) = self.sel.item(p) else { return };
@@ -667,6 +697,7 @@ impl Pane {
             }
             self.sel.set_selection(&hit, &gtk::Bitset::new_range(0, n));
         }
+        self.ui().keep_focus();
         if self.refill.take() && n > 0 && self.want.borrow().is_none() && self.sel.selection().is_empty() {
             self.jump(self.last.get().min(n - 1));
         }

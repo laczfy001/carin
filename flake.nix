@@ -17,6 +17,12 @@
         nativeBuildInputs = with pkgs; [ pkg-config glib wrapGAppsHook4 ];
         buildInputs = with pkgs; [ gtk4 librsvg adwaita-icon-theme shared-mime-info ];
 
+        # A ki- és betömörítéshez a bsdtar kell.
+        nativeCheckInputs = [ pkgs.libarchive ];
+        preFixup = ''
+          gappsWrapperArgs+=(--prefix PATH : ${lib.makeBinPath [ pkgs.libarchive ]})
+        '';
+
         postInstall = ''
           BIN= PREFIX=$out sh ./install.sh
         '';

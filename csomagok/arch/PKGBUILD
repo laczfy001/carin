@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc='Two-pane graphical file manager with tabs, previews and network drives'
 arch=('x86_64' 'aarch64')
 license=('GPL-3.0-only')
-depends=('gtk4>=4.12' 'glib2' 'gdk-pixbuf2' 'librsvg' 'adwaita-icon-theme' 'hicolor-icon-theme' 'shared-mime-info')
+depends=('gtk4>=4.12' 'glib2' 'gdk-pixbuf2' 'librsvg' 'adwaita-icon-theme' 'hicolor-icon-theme' 'shared-mime-info' 'libarchive')
 makedepends=('cargo' 'glib2-devel' 'pkgconf')
 optdepends=('gvfs: trash and network drives'
             'gvfs-smb: SMB shares'

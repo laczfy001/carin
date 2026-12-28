@@ -179,3 +179,25 @@ A Carin névjegye | About Carin | Über Carin | Acerca de Carin | À propos de C
 A név nem lehet üres. | The name cannot be empty. | Der Name darf nicht leer sein. | El nombre no puede estar vacío. | Le nom ne peut pas être vide.
 Ez a név nem használható. | This name cannot be used. | Dieser Name kann nicht verwendet werden. | No se puede usar este nombre. | Ce nom ne peut pas être utilisé.
 A névben nem lehet / jel. | The name cannot contain a / character. | Der Name darf kein / enthalten. | El nombre no puede contener el carácter /. | Le nom ne peut pas contenir le caractère /.
+Megnyitás ezzel | Open with | Öffnen mit | Abrir con | Ouvrir avec
+Más program… | Other application… | Andere Anwendung… | Otra aplicación… | Autre application…
+Keresés vagy parancs | Search or command | Suche oder Befehl | Búsqueda o comando | Recherche ou commande
+Nincs ilyen nevű program. A Megnyitás gomb parancsként futtatja, amit beírtál. | No application with this name. The Open button will run what you typed as a command. | Keine Anwendung mit diesem Namen. „Öffnen“ führt Ihre Eingabe als Befehl aus. | No hay ninguna aplicación con ese nombre. El botón Abrir ejecutará lo escrito como comando. | Aucune application de ce nom. Le bouton Ouvrir exécutera votre saisie comme une commande.
+Mindig ezzel nyissa meg: {0} | Always use for: {0} | Immer verwenden für: {0} | Usar siempre para: {0} | Toujours utiliser pour : {0}
+Nincs ilyen parancs: {0} | No such command: {0} | Befehl nicht gefunden: {0} | No existe el comando: {0} | Commande introuvable : {0}
+Nem sikerült alapértelmezetté tenni | Could not set as default | Konnte nicht als Standard festgelegt werden | No se pudo establecer como predeterminada | Impossible de définir par défaut
+Kitömörítés | Extract | Entpacken | Extraer | Extraire
+Kitömörítés ide | Extract here | Hier entpacken | Extraer aquí | Extraire ici
+Kitömörítés máshová… | Extract to… | Entpacken nach… | Extraer en… | Extraire vers…
+Kitömörítés folyamatban | Extracting | Wird entpackt | Extrayendo | Extraction en cours
+Betömörítés | Compress | Komprimieren | Comprimir | Compresser
+Betömörítés… | Compress… | Komprimieren… | Comprimir… | Compresser…
+Betömörítés folyamatban | Compressing | Wird komprimiert | Comprimiendo | Compression en cours
+{0}\nHova? | {0}\nTo where? | {0}\nWohin? | {0}\n¿A dónde? | {0}\nVers où ?
+{0} ebbe a mappába: {1} | {0} into the folder: {1} | {0} in den Ordner: {1} | {0} en la carpeta: {1} | {0} dans le dossier : {1}
+Ezen a helyen nem lehet tömöríteni. Másold előbb a saját gépedre. | Archives cannot be handled at this location. Copy the files to your computer first. | An diesem Ort geht das nicht. Kopieren Sie die Dateien zuerst auf Ihren Computer. | No se puede hacer en esta ubicación. Copie primero los archivos a su equipo. | Impossible à cet emplacement. Copiez d’abord les fichiers sur votre ordinateur.
+Ehhez a bsdtar program kell. A csomag neve Debianon libarchive-tools, Fedorán bsdtar, Archon libarchive. | This needs the bsdtar program. The package is libarchive-tools on Debian, bsdtar on Fedora and libarchive on Arch. | Dafür wird das Programm bsdtar benötigt. Paketname: libarchive-tools (Debian), bsdtar (Fedora), libarchive (Arch). | Se necesita el programa bsdtar. Paquete: libarchive-tools (Debian), bsdtar (Fedora), libarchive (Arch). | Le programme bsdtar est requis. Paquet : libarchive-tools (Debian), bsdtar (Fedora), libarchive (Arch).
+Jelszó szükséges | Password required | Passwort erforderlich | Se requiere contraseña | Mot de passe requis
+„{0}” jelszóval védett. | “{0}” is password protected. | „{0}“ ist passwortgeschützt. | «{0}» está protegido con contraseña. | « {0} » est protégé par mot de passe.
+Ez a jelszó nem jó. Próbáld újra. | That password is not correct. Try again. | Dieses Passwort ist falsch. Versuchen Sie es erneut. | La contraseña no es correcta. Inténtelo de nuevo. | Ce mot de passe est incorrect. Réessayez.
+Ugrás a betűvel kezdődő névre | Jump to a name by its first letter | Zum Namen mit diesem Anfangsbuchstaben | Ir al nombre que empieza por esa letra | Aller au nom commençant par cette lettre

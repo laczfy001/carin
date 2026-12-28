@@ -1,5 +1,7 @@
+mod archive;
 mod dialogs;
 mod i18n;
+mod openwith;
 mod ops;
 mod pane;
 mod sidebar;

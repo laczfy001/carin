@@ -15,10 +15,12 @@ BuildRequires:  gcc
 BuildRequires:  pkgconfig(gtk4) >= 4.12
 BuildRequires:  glib2-devel
 BuildRequires:  desktop-file-utils
+BuildRequires:  bsdtar
 Requires:       adwaita-icon-theme
 Requires:       hicolor-icon-theme
 Requires:       shared-mime-info
 Requires:       librsvg2
+Requires:       bsdtar
 Recommends:     rsvg-pixbuf-loader
 Recommends:     gvfs
 Recommends:     gvfs-smb

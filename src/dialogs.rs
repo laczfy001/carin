@@ -8,6 +8,8 @@ pub struct Dialog {
     pub win: gtk::Window,
     pub body: gtk::Box,
     buttons: gtk::Box,
+    /// Megnyitáskor ez kapja a billentyűzetet, különben az alapértelmezett gomb.
+    pub focus: std::cell::RefCell<Option<gtk::Widget>>,
 }
 
 pub fn text(t: &str) -> gtk::Label {
@@ -35,7 +37,7 @@ impl Dialog {
             glib::Propagation::Proceed
         }));
         win.add_controller(k);
-        Self { win, body, buttons }
+        Self { win, body, buttons, focus: Default::default() }
     }
 
     pub fn text(self, t: &str) -> Self {
@@ -74,7 +76,7 @@ impl Dialog {
 
     pub fn show(self) -> gtk::Window {
         self.win.present();
-        if let Some(b) = self.win.default_widget() {
+        if let Some(b) = self.focus.take().or_else(|| self.win.default_widget()) {
             b.grab_focus();
         }
         self.win
