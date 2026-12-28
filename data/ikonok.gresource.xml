@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/hu/carin/Carin/icons/scalable/actions">
+    <file>fk-beallitas-symbolic.svg</file>
+    <file>fk-kicsi-symbolic.svg</file>
+    <file>fk-kozepes-symbolic.svg</file>
+    <file>fk-nagy-symbolic.svg</file>
+  </gresource>
+  <gresource prefix="/hu/carin/Carin/icons/scalable/apps">
+    <file>hu.carin.Carin.svg</file>
+  </gresource>
+</gresources>

@@ -1,0 +1,30 @@
+# Arch-csomag a letöltött forrásból. Ebben a mappában futtatva: makepkg -si
+pkgname=carin
+pkgver=$(sed -n 's/^version = "\(.*\)"/\1/p' ../../Cargo.toml | head -1)
+pkgrel=1
+pkgdesc='Two-pane graphical file manager with tabs, previews and network drives'
+arch=('x86_64' 'aarch64')
+license=('custom:unspecified')
+depends=('gtk4>=4.12' 'glib2' 'gdk-pixbuf2' 'librsvg' 'adwaita-icon-theme' 'hicolor-icon-theme' 'shared-mime-info')
+makedepends=('cargo' 'glib2-devel' 'pkgconf')
+optdepends=('gvfs: trash and network drives'
+            'gvfs-smb: SMB shares'
+            'gnome-keyring: saved network passwords'
+            'cifs-utils: CIFS mounts from fstab'
+            'polkit: mounting with administrator rights')
+options=('!debug')
+
+build() {
+    cd "$startdir/../.."
+    CARGO_TARGET_DIR="$srcdir/target" cargo build --release --locked
+}
+
+check() {
+    cd "$startdir/../.."
+    CARGO_TARGET_DIR="$srcdir/target" cargo test --locked
+}
+
+package() {
+    cd "$startdir/../.."
+    DESTDIR="$pkgdir" BIN="$srcdir/target/release/carin" ./install.sh
+}

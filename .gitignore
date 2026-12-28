@@ -1,0 +1,8 @@
+/target
+/ki
+/result
+*.deb
+*.rpm
+*.pkg.tar.zst
+/csomagok/arch/src
+/csomagok/arch/pkg

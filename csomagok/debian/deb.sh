@@ -1,0 +1,31 @@
+#!/bin/sh
+# Debian-csomag készítése. A kész .deb a KI mappába kerül (alapból a projekt gyökerébe).
+set -eu
+cd "$(dirname "$0")/../.."
+KI=${KI:-.}
+V=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+A=$(dpkg --print-architecture)
+cargo build --release --locked
+D=$(mktemp -d)
+trap 'rm -rf "$D"' EXIT
+chmod 755 "$D"
+DESTDIR="$D" ./install.sh
+mkdir "$D/DEBIAN"
+cat > "$D/DEBIAN/control" <<C
+Package: carin
+Version: $V
+Architecture: $A
+Maintainer: Carin <carin@localhost>
+Section: utils
+Priority: optional
+Conflicts: fajlkezelo
+Replaces: fajlkezelo
+Depends: libc6 (>= 2.36), libgtk-4-1 (>= 4.12), librsvg2-common, adwaita-icon-theme, shared-mime-info
+Recommends: gvfs, gvfs-backends, gnome-keyring
+Suggests: cifs-utils, pkexec
+Description: Two-pane graphical file manager
+ Two panes or tabs, three view sizes, preview, network drives (SMB,
+ CIFS, SFTP, NFS) and safe, cancellable file operations.
+C
+mkdir -p "$KI"
+dpkg-deb --root-owner-group --build "$D" "$KI/carin_${V}_${A}.deb"

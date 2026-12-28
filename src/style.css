@@ -1,0 +1,38 @@
+/* Csak elrendezés és kiemelés: a színek a GTK-témából jönnek. */
+.carin .dim, .carin .section { opacity: .72; }
+.carin .small, .carin .foot { font-size: .92em; }
+.carin .mono, .carin .key { font-family: monospace; font-size: .92em; }
+.carin .key { opacity: .72; }
+.carin .section { font-weight: bold; padding: 10px 8px 2px 8px; }
+.carin .title { font-size: 1.18em; font-weight: bold; }
+.carin .side button { padding: 5px 8px; min-height: 22px; font-weight: normal; }
+.carin .side button.current { background: alpha(@theme_selected_bg_color, .28); }
+.carin .side levelbar block { min-height: 4px; }
+.carin .pane { background: @theme_base_color; color: @theme_text_color; border: 2px solid @borders; border-radius: 6px; }
+.carin .pane.active { border-color: @theme_selected_bg_color; }
+.carin .panehead { background: @theme_bg_color; color: @theme_fg_color; padding: 3px 5px; }
+.carin .pane.active .panehead { background: @theme_selected_bg_color; color: @theme_selected_fg_color; }
+.carin .panehead button { padding: 1px 5px; min-height: 24px; min-width: 22px; margin: 0; border: none; border-radius: 4px; background: none; box-shadow: none; color: inherit; text-shadow: none; font-weight: normal; -gtk-icon-shadow: none; }
+.carin .panehead button label { color: inherit; }
+.carin .panehead button:hover { background: alpha(currentColor, .14); }
+.carin .panehead button:checked { background: alpha(currentColor, .26); }
+.carin .foot { border-top: 1px solid @borders; padding: 5px 10px; }
+.carin .marked { font-weight: bold; }
+.carin columnview row { min-height: 28px; }
+.carin columnview cell { padding: 0 6px; }
+.carin gridview { padding: 8px; }
+.carin gridview > child { border-radius: 6px; padding: 6px; margin: 2px; }
+.carin .sortbar { border-bottom: 1px solid @borders; padding: 1px 6px; }
+.carin .sortbar button { padding: 2px 8px; min-height: 22px; font-weight: normal; }
+.carin .preview { background: @theme_base_color; color: @theme_text_color; border: 1px solid @borders; border-radius: 6px; }
+.carin .stage { background: @theme_bg_color; color: @theme_fg_color; border-bottom: 1px solid @borders; }
+.carin .stage textview, .carin .stage textview text { background: transparent; color: inherit; font-family: monospace; font-size: .92em; }
+.carin .card { border: 1px solid @borders; border-radius: 6px; padding: 10px; background: alpha(@theme_base_color, .6); box-shadow: none; }
+.carin .card.newer { border: 2px solid @theme_selected_bg_color; padding: 9px; }
+popover.carin button { font-weight: normal; padding: 5px 10px; }
+.carin .tabs { border-radius: 6px; margin-bottom: 6px; }
+.carin .tabs > header { border: 1px solid @borders; border-radius: 6px; padding: 0 4px; margin: 0; box-shadow: none; }
+.carin .tabs > header > tabs { margin: 0; }
+.carin .tabs > stack { min-height: 0; background: none; }
+.carin .tabs tab { min-height: 26px; padding: 2px 8px; }
+.carin .tabs tab button.tabclose { min-width: 18px; min-height: 18px; padding: 1px; }

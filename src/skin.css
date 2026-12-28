@@ -1,0 +1,27 @@
+/* Csak GTK3-as témáknál: a vezérlők a téma kiolvasott színeivel. */
+@define-color c_line mix(@theme_fg_color, @theme_bg_color, 0.78);
+window, dialog { background: @theme_bg_color; color: @theme_fg_color; }
+button { background: mix(@theme_bg_color, @theme_base_color, 0.45); color: @theme_fg_color; border: 1px solid @c_line; box-shadow: none; text-shadow: none; outline-color: @theme_selected_bg_color; }
+button:hover { background: mix(@theme_bg_color, @theme_fg_color, 0.1); }
+button:active, button:checked { background: mix(@theme_bg_color, @theme_selected_bg_color, 0.35); }
+button.flat { background: transparent; border-color: transparent; }
+button.flat:hover { background: alpha(@theme_fg_color, 0.1); }
+button.suggested-action { background: @theme_selected_bg_color; color: @theme_selected_fg_color; border-color: @theme_selected_bg_color; }
+button.suggested-action:hover { background: mix(@theme_selected_bg_color, @theme_fg_color, 0.12); }
+button.destructive-action { background: #a32020; color: #ffffff; border-color: #a32020; }
+entry, searchentry > text, entry > text { color: @theme_text_color; }
+entry { background: @theme_base_color; border: 1px solid @c_line; box-shadow: none; outline-color: @theme_selected_bg_color; }
+text > selection, textview text selection { background: @theme_selected_bg_color; color: @theme_selected_fg_color; }
+columnview, gridview, listview, textview, textview text { background: @theme_base_color; color: @theme_text_color; }
+columnview > header, columnview > header button { background: @theme_base_color; color: @theme_text_color; border-color: transparent; }
+columnview > header { border-bottom: 1px solid @c_line; }
+columnview row:hover, gridview > child:hover { background: alpha(@theme_fg_color, 0.07); }
+columnview row, gridview > child { outline-color: @theme_selected_bg_color; }
+columnview row:selected, gridview > child:selected { background: @theme_selected_bg_color; color: @theme_selected_fg_color; }
+checkbutton check, checkbutton radio { background: @theme_base_color; color: @theme_selected_fg_color; border: 1px solid @c_line; box-shadow: none; }
+checkbutton check:checked, checkbutton radio:checked { background: @theme_selected_bg_color; border-color: @theme_selected_bg_color; }
+progressbar trough, levelbar trough { background: @c_line; border-color: transparent; }
+progressbar progress, levelbar block.filled { background: @theme_selected_bg_color; border-color: transparent; }
+levelbar block.empty { background: transparent; border-color: transparent; }
+popover > contents { background: @theme_bg_color; color: @theme_fg_color; border: 1px solid @c_line; }
+modelbutton:hover, popover modelbutton:selected { background: alpha(@theme_fg_color, 0.1); }

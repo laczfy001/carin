@@ -1,0 +1,115 @@
+//! Képek kicsinyítése két háttérszálon, hogy a lista görgetése ne akadjon.
+use gtk::gdk_pixbuf::Pixbuf;
+use gtk::{gdk, glib, prelude::*};
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, VecDeque};
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
+
+pub type Flag = Arc<AtomicBool>;
+
+struct Req {
+    id: u64,
+    path: PathBuf,
+    px: i32,
+    drop: Flag,
+}
+struct Raw {
+    w: i32,
+    h: i32,
+    stride: usize,
+    alpha: bool,
+    data: glib::Bytes,
+    full: (i32, i32),
+}
+
+/// Kész kép és az eredeti mérete.
+#[derive(Clone)]
+pub struct Thumb {
+    pub tex: gdk::Texture,
+    pub full: (i32, i32),
+}
+type Callback = Box<dyn FnOnce(Option<Thumb>)>;
+
+pub struct Thumbs {
+    queue: Arc<(Mutex<Vec<Req>>, Condvar)>,
+    waiting: RefCell<HashMap<u64, (String, Callback)>>,
+    cache: RefCell<HashMap<String, Thumb>>,
+    order: RefCell<VecDeque<String>>,
+    next: Cell<u64>,
+}
+
+fn load(path: &PathBuf, px: i32) -> Option<Raw> {
+    let (_, w, h) = Pixbuf::file_info(path)?;
+    if w <= 0 || h <= 0 || w as i64 * h as i64 > 250_000_000 {
+        return None;
+    }
+    let p = if w > px || h > px { Pixbuf::from_file_at_scale(path, px, px, true) } else { Pixbuf::from_file(path) }.ok()?;
+    let p = p.apply_embedded_orientation().unwrap_or(p);
+    Some(Raw { w: p.width(), h: p.height(), stride: p.rowstride() as usize, alpha: p.has_alpha(), data: p.read_pixel_bytes(), full: (w, h) })
+}
+
+impl Thumbs {
+    pub fn new() -> Rc<Self> {
+        let queue: Arc<(Mutex<Vec<Req>>, Condvar)> = Arc::default();
+        let (tx, rx) = async_channel::unbounded::<(u64, Option<Raw>)>();
+        for _ in 0..2 {
+            let (q, tx) = (queue.clone(), tx.clone());
+            std::thread::spawn(move || loop {
+                let mut g = q.0.lock().unwrap();
+                // A legutóbb kért kép az első: az látszik éppen a képernyőn.
+                let r = loop {
+                    match g.pop() {
+                        Some(r) => break r,
+                        None => g = q.1.wait(g).unwrap(),
+                    }
+                };
+                drop(g);
+                let out = if r.drop.load(Ordering::Relaxed) { None } else { load(&r.path, r.px) };
+                if tx.send_blocking((r.id, out)).is_err() {
+                    return;
+                }
+            });
+        }
+        let me = Rc::new(Self { queue, waiting: RefCell::default(), cache: RefCell::default(), order: RefCell::default(), next: Cell::new(1) });
+        let weak = Rc::downgrade(&me);
+        glib::spawn_future_local(async move {
+            while let Ok((id, raw)) = rx.recv().await {
+                let Some(me) = weak.upgrade() else { return };
+                let Some((key, cb)) = me.waiting.borrow_mut().remove(&id) else { continue };
+                let t = raw.map(|r| {
+                    let f = if r.alpha { gdk::MemoryFormat::R8g8b8a8 } else { gdk::MemoryFormat::R8g8b8 };
+                    Thumb { tex: gdk::MemoryTexture::new(r.w, r.h, f, &r.data, r.stride).upcast(), full: r.full }
+                });
+                if let Some(t) = &t {
+                    me.cache.borrow_mut().insert(key.clone(), t.clone());
+                    me.order.borrow_mut().push_back(key);
+                    if me.order.borrow().len() > 500 {
+                        if let Some(old) = me.order.borrow_mut().pop_front() {
+                            me.cache.borrow_mut().remove(&old);
+                        }
+                    }
+                }
+                cb(t);
+            }
+        });
+        me
+    }
+
+    pub fn get(&self, path: PathBuf, stamp: u64, px: i32, cb: impl FnOnce(Option<Thumb>) + 'static) -> Flag {
+        let drop = Flag::default();
+        let key = format!("{px}|{stamp}|{}", path.display());
+        let hit = self.cache.borrow().get(&key).cloned();
+        if let Some(t) = hit {
+            cb(Some(t));
+            return drop;
+        }
+        let id = self.next.replace(self.next.get() + 1);
+        self.waiting.borrow_mut().insert(id, (key, Box::new(cb)));
+        self.queue.0.lock().unwrap().push(Req { id, path, px, drop: drop.clone() });
+        self.queue.1.notify_one();
+        drop
+    }
+}

@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=Carin
+GenericName=File Manager
+GenericName[hu]=Fájlkezelő
+GenericName[de]=Dateimanager
+GenericName[es]=Gestor de archivos
+GenericName[fr]=Gestionnaire de fichiers
+Comment=Two-pane file manager with network drives
+Comment[hu]=Kétpaneles fájlkezelő hálózati meghajtókkal
+Comment[de]=Dateimanager mit zwei Bereichen und Netzlaufwerken
+Comment[es]=Gestor de archivos de dos paneles con unidades de red
+Comment[fr]=Gestionnaire de fichiers à deux volets avec lecteurs réseau
+Keywords=file;folder;manager;network;smb;sftp;
+Keywords[hu]=fájl;mappa;fájlkezelő;hálózat;smb;sftp;
+Keywords[de]=Datei;Ordner;Dateimanager;Netzwerk;smb;sftp;
+Keywords[es]=archivo;carpeta;gestor;red;smb;sftp;
+Keywords[fr]=fichier;dossier;gestionnaire;réseau;smb;sftp;
+Exec=carin %U
+Icon=hu.carin.Carin
+Terminal=false
+Categories=GTK;System;FileTools;FileManager;
+MimeType=inode/directory;
+StartupNotify=true

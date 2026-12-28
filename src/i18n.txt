@@ -1,0 +1,181 @@
+# Fordítások. Soronként: magyar | English | Deutsch | Español | Français
+# A {0}, {1} helyére adat kerül. A "#1" végű sor az egyes számú alak. A \n sortörés.
+Nem tudni, honnan került a kukába. | The original location is unknown. | Der ursprüngliche Ort ist unbekannt. | Se desconoce la ubicación original. | L’emplacement d’origine est inconnu.
+Egy mappa nem kerülhet saját magába. | A folder cannot be placed inside itself. | Ein Ordner kann nicht in sich selbst abgelegt werden. | Una carpeta no puede colocarse dentro de sí misma. | Un dossier ne peut pas être placé dans lui-même.
+Nincs elég szabad hely a célhelyen. | There is not enough free space at the destination. | Am Ziel ist nicht genug Speicherplatz frei. | No hay suficiente espacio libre en el destino. | L’espace libre est insuffisant à destination.
+Betelt a tárhelykereted (kvóta). | Your storage quota is used up. | Ihr Speicherkontingent ist aufgebraucht. | Se ha agotado la cuota de almacenamiento. | Votre quota de stockage est épuisé.
+Nincs jogosultságod ehhez. | You do not have permission to do this. | Dafür fehlt Ihnen die Berechtigung. | No tiene permiso para hacer esto. | Vous n’avez pas l’autorisation nécessaire.
+A célhely csak olvasható. | The destination is read-only. | Das Ziel ist schreibgeschützt. | El destino es de solo lectura. | La destination est en lecture seule.
+Megszakítva | Cancelled | Abgebrochen | Cancelado | Annulé
+Nincs célmappa. | There is no destination folder. | Es gibt keinen Zielordner. | No hay carpeta de destino. | Il n’y a pas de dossier de destination.
+A másolat mérete eltér az eredetiétől. | The copy’s size differs from the original. | Die Größe der Kopie weicht vom Original ab. | El tamaño de la copia difiere del original. | La taille de la copie diffère de l’original.
+Saját mappa | Home | Persönlicher Ordner | Carpeta personal | Dossier personnel
+Kuka | Trash | Papierkorb | Papelera | Corbeille
+Fájlrendszer | File system | Dateisystem | Sistema de archivos | Système de fichiers
+Mégse | Cancel | Abbrechen | Cancelar | Annuler
+Rendben | OK | OK | Aceptar | OK
+{0} foglalt ebből: {1} | {0} used of {1} | {0} von {1} belegt | {0} ocupados de {1} | {0} utilisés sur {1}
+Leválasztás | Unmount | Aushängen | Desmontar | Démonter
+Nem sikerült a leválasztás | Could not unmount | Aushängen fehlgeschlagen | No se pudo desmontar | Échec du démontage
+Helyek | Places | Orte | Lugares | Emplacements
+Rendszerlemez | System disk | Systemlaufwerk | Disco del sistema | Disque système
+nincs csatolva | not mounted | nicht eingehängt | sin montar | non monté
+Nem sikerült a csatolás | Could not mount | Einhängen fehlgeschlagen | No se pudo montar | Échec du montage
+Eszközök | Devices | Geräte | Dispositivos | Périphériques
+{0}, csatolva | {0}, mounted | {0}, eingehängt | {0}, montado | {0}, monté
+{0}, nincs csatolva | {0}, not mounted | {0}, nicht eingehängt | {0}, sin montar | {0}, non monté
+Eltávolítás a listából | Remove from list | Aus der Liste entfernen | Quitar de la lista | Retirer de la liste
+{0}, a hálózaton | {0}, on the network | {0}, im Netzwerk | {0}, en la red | {0}, sur le réseau
+Hálózat | Network | Netzwerk | Red | Réseau
+Még nincs hálózati meghajtó. A Beállítások menüben vehetsz fel. | No network drives yet. You can add one from the Settings menu. | Noch keine Netzlaufwerke. Im Menü „Einstellungen“ können Sie eines hinzufügen. | Aún no hay unidades de red. Puede añadir una en el menú Ajustes. | Aucun lecteur réseau. Ajoutez-en un depuis le menu Paramètres.
+{0} szabad | {0} free | {0} frei | {0} libres | {0} libres
+Ehhez rendszergazdai jog kell. Csatold parancssorból, vagy add az fstab sorához a „users” beállítást. | This needs administrator rights. Use the command line, or add the “users” option to the fstab line. | Dafür sind Administratorrechte nötig. Verwenden Sie die Befehlszeile oder ergänzen Sie die fstab-Zeile um die Option „users“. | Se necesitan permisos de administrador. Use la línea de comandos o añada la opción «users» a la línea de fstab. | Des droits d’administrateur sont nécessaires. Utilisez la ligne de commande ou ajoutez l’option « users » à la ligne fstab.
+A csatlakozás megszakítva. | Connection cancelled. | Verbindung abgebrochen. | Conexión cancelada. | Connexion annulée.
+Ez a hálózati típus nem érhető el.\nTelepítsd a gvfs-backends (Arch, Fedora: gvfs-smb) csomagot, majd jelentkezz be újra. | This network type is not available.\nInstall the gvfs-backends (Arch, Fedora: gvfs-smb) package, then log in again. | Dieser Netzwerktyp ist nicht verfügbar.\nInstallieren Sie das Paket gvfs-backends (Arch, Fedora: gvfs-smb) und melden Sie sich neu an. | Este tipo de red no está disponible.\nInstale el paquete gvfs-backends (Arch, Fedora: gvfs-smb) y vuelva a iniciar sesión. | Ce type de réseau n’est pas disponible.\nInstallez le paquet gvfs-backends (Arch, Fedora: gvfs-smb), puis reconnectez-vous.
+Nem sikerült csatlakozni.\n{0} | Could not connect.\n{0} | Verbindung fehlgeschlagen.\n{0} | No se pudo conectar.\n{0} | Échec de la connexion.\n{0}
+Az SMB-megosztásokhoz telepítsd a gvfs-backends (Arch, Fedora: gvfs-smb) csomagot, és ellenőrizd, hogy fut a D-Bus munkamenet. | To use SMB shares, install the gvfs-backends (Arch, Fedora: gvfs-smb) package and make sure a D-Bus session is running. | Installieren Sie für SMB-Freigaben das Paket gvfs-backends (Arch, Fedora: gvfs-smb) und prüfen Sie, ob eine D-Bus-Sitzung läuft. | Para usar recursos SMB, instale el paquete gvfs-backends (Arch, Fedora: gvfs-smb) y compruebe que haya una sesión D-Bus en ejecución. | Pour les partages SMB, installez le paquet gvfs-backends (Arch, Fedora: gvfs-smb) et vérifiez qu’une session D-Bus est active.
+Nem fut kulcstartó, ezért a mentett jelszavak most nem érhetők el. Telepítsd a gnome-keyring csomagot, és indítsd el bejelentkezéskor. | No keyring is running, so saved passwords are unavailable. Install the gnome-keyring package and start it at login. | Es läuft kein Schlüsselbund, daher sind gespeicherte Passwörter nicht verfügbar. Installieren Sie das Paket gnome-keyring und starten Sie es bei der Anmeldung. | No hay ningún depósito de claves en ejecución, por lo que las contraseñas guardadas no están disponibles. Instale el paquete gnome-keyring e inícielo al entrar en la sesión. | Aucun trousseau de clés n’est actif : les mots de passe enregistrés sont indisponibles. Installez le paquet gnome-keyring et lancez-le à la connexion.
+Hálózati meghajtó csatlakoztatása | Connect to network drive | Netzlaufwerk verbinden | Conectar unidad de red | Connecter un lecteur réseau
+smb://szerver/megosztás | smb://server/share | smb://server/freigabe | smb://servidor/recurso | smb://serveur/partage
+például NAS média | for example NAS media | zum Beispiel NAS Medien | por ejemplo, NAS multimedia | par exemple NAS médias
+Cím | Address | Adresse | Dirección | Adresse
+Név | Name | Name | Nombre | Nom
+Maradjon az oldalsávban | Keep in sidebar | In der Seitenleiste behalten | Mantener en la barra lateral | Garder dans le panneau latéral
+Használható például: smb://, sftp://, cifs://, nfs://, dav://, ftp://. A jelszót a következő ablakban kérjük. | Supported, for example: smb://, sftp://, cifs://, nfs://, dav://, ftp://. The password is requested in the next window. | Möglich sind zum Beispiel: smb://, sftp://, cifs://, nfs://, dav://, ftp://. Das Passwort wird im nächsten Fenster abgefragt. | Se admite, por ejemplo: smb://, sftp://, cifs://, nfs://, dav://, ftp://. La contraseña se pedirá en la ventana siguiente. | Exemples pris en charge : smb://, sftp://, cifs://, nfs://, dav://, ftp://. Le mot de passe sera demandé dans la fenêtre suivante.
+Csatlakozás | Connect | Verbinden | Conectar | Se connecter
+Ez nem érvényes hálózati cím. Így kezdődjön: smb://szerver/… | This is not a valid network address. It should start like this: smb://server/… | Das ist keine gültige Netzwerkadresse. Sie muss so beginnen: smb://server/… | No es una dirección de red válida. Debe empezar así: smb://servidor/… | Cette adresse réseau n’est pas valide. Elle doit commencer ainsi : smb://serveur/…
+Átvétel a Thunarból | Import from Thunar | Aus Thunar übernehmen | Importar de Thunar | Importer depuis Thunar
+A Thunar könyvjelzői között nincs hálózati meghajtó. Csak azt tudjuk átvenni, amit a Thunar oldalsávjára is felvettél. | There are no network drives among Thunar’s bookmarks. Only drives added to Thunar’s sidebar can be imported. | Unter den Thunar-Lesezeichen gibt es keine Netzlaufwerke. Übernommen werden können nur Laufwerke aus der Thunar-Seitenleiste. | No hay unidades de red entre los marcadores de Thunar. Solo se pueden importar las que estén en su barra lateral. | Aucun lecteur réseau parmi les signets de Thunar. Seuls ceux ajoutés à son panneau latéral peuvent être importés.
+A Thunar összes hálózati meghajtója szerepel már az oldalsávban. | All of Thunar’s network drives are already in the sidebar. | Alle Netzlaufwerke aus Thunar sind bereits in der Seitenleiste. | Todas las unidades de red de Thunar ya están en la barra lateral. | Tous les lecteurs réseau de Thunar sont déjà dans le panneau latéral.
+Ezeket a hálózati meghajtókat találtuk a Thunar könyvjelzői között. A tartósan elmentett jelszavakat a rendszer közös kulcstartójából használjuk, nem másoljuk máshová. | These network drives were found among Thunar’s bookmarks. Permanently saved passwords are used from the system keyring and are not copied elsewhere. | Diese Netzlaufwerke wurden in den Thunar-Lesezeichen gefunden. Dauerhaft gespeicherte Passwörter werden aus dem Schlüsselbund des Systems verwendet und nicht kopiert. | Se encontraron estas unidades de red en los marcadores de Thunar. Las contraseñas guardadas de forma permanente se usan desde el depósito de claves del sistema y no se copian a otro lugar. | Ces lecteurs réseau figurent parmi les signets de Thunar. Les mots de passe enregistrés durablement sont lus dans le trousseau du système et ne sont pas copiés ailleurs.
+Átvétel | Import | Übernehmen | Importar | Importer
+Kattints az üres részre a cím beírásához (Ctrl+L), például smb://192.168.1.10/megosztás | Click the empty area to type an address (Ctrl+L), for example smb://192.168.1.10/share | Klicken Sie auf die freie Fläche, um eine Adresse einzugeben (Ctrl+L), zum Beispiel smb://192.168.1.10/freigabe | Haga clic en la zona vacía para escribir una dirección (Ctrl+L), por ejemplo smb://192.168.1.10/recurso | Cliquez sur la zone vide pour saisir une adresse (Ctrl+L), par exemple smb://192.168.1.10/partage
+Kicsi: részletes lista (Ctrl+1) | Small: detailed list (Ctrl+1) | Klein: Detailliste (Ctrl+1) | Pequeño: lista detallada (Ctrl+1) | Petit : liste détaillée (Ctrl+1)
+Közepes: ikonok (Ctrl+2) | Medium: icons (Ctrl+2) | Mittel: Symbole (Ctrl+2) | Mediano: iconos (Ctrl+2) | Moyen : icônes (Ctrl+2)
+Nagy: bélyegképek (Ctrl+3) | Large: thumbnails (Ctrl+3) | Groß: Vorschaubilder (Ctrl+3) | Grande: miniaturas (Ctrl+3) | Grand : miniatures (Ctrl+3)
+Törölt fájlok | Deleted files | Gelöschte Dateien | Archivos eliminados | Fichiers supprimés
+Méret | Size | Größe | Tamaño | Taille
+Módosítva | Modified | Geändert | Modificado | Modifié
+Mappa | Folder | Ordner | Carpeta | Dossier
+Visszaállítás | Restore | Wiederherstellen | Restaurar | Restaurer
+Kuka ürítése… | Empty Trash… | Papierkorb leeren… | Vaciar papelera… | Vider la corbeille…
+A kuka üres. | The Trash is empty. | Der Papierkorb ist leer. | La papelera está vacía. | La corbeille est vide.
+Ez a mappa üres. | This folder is empty. | Dieser Ordner ist leer. | Esta carpeta está vacía. | Ce dossier est vide.
+Nincs a szűrésnek megfelelő fájl. | No files match the filter. | Keine Datei entspricht dem Filter. | Ningún archivo coincide con el filtro. | Aucun fichier ne correspond au filtre.
+{0} kijelölve, {1} | {0} selected, {1} | {0} ausgewählt, {1} | {0} seleccionados, {1} | {0} sélectionnés, {1}
+Betöltés… | Loading… | Wird geladen… | Cargando… | Chargement…
+{0} elem | {0} items | {0} Objekte | {0} elementos | {0} éléments
+{0} elem#1 | {0} item | {0} Objekt | {0} elemento | {0} élément
+Csatlakozás… | Connecting… | Verbindung wird hergestellt… | Conectando… | Connexion…
+Ez a mappa nem nyitható meg.\n{0} | This folder cannot be opened.\n{0} | Dieser Ordner kann nicht geöffnet werden.\n{0} | No se puede abrir esta carpeta.\n{0} | Impossible d’ouvrir ce dossier.\n{0}
+Új lap (Ctrl+T) | New tab (Ctrl+T) | Neuer Tab (Ctrl+T) | Pestaña nueva (Ctrl+T) | Nouvel onglet (Ctrl+T)
+Lap bezárása (Ctrl+W) | Close tab (Ctrl+W) | Tab schließen (Ctrl+W) | Cerrar pestaña (Ctrl+W) | Fermer l’onglet (Ctrl+W)
+Vissza (Alt+← vagy oldalsó egérgomb) | Back (Alt+← or side mouse button) | Zurück (Alt+← oder seitliche Maustaste) | Atrás (Alt+← o botón lateral del ratón) | Précédent (Alt+← ou bouton latéral de la souris)
+Előre (Alt+→ vagy oldalsó egérgomb) | Forward (Alt+→ or side mouse button) | Vor (Alt+→ oder seitliche Maustaste) | Adelante (Alt+→ o botón lateral del ratón) | Suivant (Alt+→ ou bouton latéral de la souris)
+Szülőmappa (Backspace) | Parent folder (Backspace) | Übergeordneter Ordner (Backspace) | Carpeta superior (Backspace) | Dossier parent (Backspace)
+Szűrés, vagy cím: smb://szerver/megosztás | Filter, or address: smb://server/share | Filter oder Adresse: smb://server/freigabe | Filtro o dirección: smb://servidor/recurso | Filtre ou adresse : smb://serveur/partage
+Két panel | Two panes | Zwei Bereiche | Dos paneles | Deux volets
+Előnézet | Preview | Vorschau | Vista previa | Aperçu
+Beállítások (F10) | Settings (F10) | Einstellungen (F10) | Ajustes (F10) | Paramètres (F10)
+Átnevezés | Rename | Umbenennen | Renombrar | Renommer
+Másolás | Copy | Kopieren | Copiar | Copier
+Áthelyezés | Move | Verschieben | Mover | Déplacer
+Új mappa | New folder | Neuer Ordner | Carpeta nueva | Nouveau dossier
+Kukába | Move to Trash | In den Papierkorb | A la papelera | Mettre à la corbeille
+Nem nyitható meg | Cannot open | Öffnen nicht möglich | No se puede abrir | Ouverture impossible
+„{0}”: {1} | “{0}”: {1} | „{0}“: {1} | «{0}»: {1} | « {0} » : {1}
+„{0}” | “{0}” | „{0}“ | «{0}» | « {0} »
+Másolás… | Copy… | Kopieren… | Copiar… | Copier…
+Végleges törlés… | Delete permanently… | Endgültig löschen… | Eliminar definitivamente… | Supprimer définitivement…
+Frissítés | Refresh | Aktualisieren | Actualizar | Actualiser
+Megnyitás | Open | Öffnen | Abrir | Ouvrir
+Megnyitás új lapon | Open in new tab | In neuem Tab öffnen | Abrir en pestaña nueva | Ouvrir dans un nouvel onglet
+Áthelyezés… | Move… | Verschieben… | Mover… | Déplacer…
+Másolás vágólapra | Copy to clipboard | In die Zwischenablage kopieren | Copiar al portapapeles | Copier dans le presse-papiers
+Kivágás | Cut | Ausschneiden | Cortar | Couper
+Átnevezés… | Rename… | Umbenennen… | Renombrar… | Renommer…
+Új mappa… | New folder… | Neuer Ordner… | Carpeta nueva… | Nouveau dossier…
+Beillesztés | Paste | Einfügen | Pegar | Coller
+Kétpaneles fájlkezelő, {0} változat | Two-pane file manager, version {0} | Dateimanager mit zwei Bereichen, Version {0} | Gestor de archivos de dos paneles, versión {0} | Gestionnaire de fichiers à deux volets, version {0}
+Másolás / áthelyezés | Copy / move | Kopieren / verschieben | Copiar / mover | Copier / déplacer
+Végleges törlés | Delete permanently | Endgültig löschen | Eliminar definitivamente | Supprimer définitivement
+Másolás, kivágás, beillesztés | Copy, cut, paste | Kopieren, ausschneiden, einfügen | Copiar, cortar, pegar | Copier, couper, coller
+Ctrl+kattintás | Ctrl+click | Ctrl+Klick | Ctrl+clic | Ctrl+clic
+Több fájl kijelölése | Select several files | Mehrere Dateien auswählen | Seleccionar varios archivos | Sélectionner plusieurs fichiers
+Összes kijelölése | Select all | Alles auswählen | Seleccionar todo | Tout sélectionner
+Szűrés | Filter | Filtern | Filtrar | Filtrer
+Útvonal beírása | Type a path | Pfad eingeben | Escribir una ruta | Saisir un chemin
+Beállítások | Settings | Einstellungen | Ajustes | Paramètres
+Oldalsáv | Sidebar | Seitenleiste | Barra lateral | Panneau latéral
+Kicsi, közepes, nagy | Small, medium, large | Klein, mittel, groß | Pequeño, mediano, grande | Petit, moyen, grand
+Rejtett fájlok | Hidden files | Versteckte Dateien | Archivos ocultos | Fichiers cachés
+Új lap, lap bezárása | New tab, close tab | Neuer Tab, Tab schließen | Pestaña nueva, cerrar pestaña | Nouvel onglet, fermer l’onglet
+Következő lap | Next tab | Nächster Tab | Pestaña siguiente | Onglet suivant
+Teljes képernyő | Full screen | Vollbild | Pantalla completa | Plein écran
+Másik panel | Other pane | Anderer Bereich | Otro panel | Autre volet
+Vissza, előre | Back, forward | Zurück, vor | Atrás, adelante | Précédent, suivant
+Szülőmappa | Parent folder | Übergeordneter Ordner | Carpeta superior | Dossier parent
+Hálózati meghajtó | Network drive | Netzlaufwerk | Unidad de red | Lecteur réseau
+Gyorsgombok | Keyboard shortcuts | Tastenkürzel | Atajos de teclado | Raccourcis clavier
+Nincs kijelölt fájl | No file selected | Keine Datei ausgewählt | Ningún archivo seleccionado | Aucun fichier sélectionné
+{0} elem kijelölve | {0} items selected | {0} Objekte ausgewählt | {0} elementos seleccionados | {0} éléments sélectionnés
+Típus | Type | Typ | Tipo | Type
+Jogok | Permissions | Rechte | Permisos | Droits
+Felbontás | Resolution | Auflösung | Resolución | Résolution
+{0} innen: {1}\nHova? | {0} from: {1}\nTo where? | {0} aus: {1}\nWohin? | {0} desde: {1}\n¿A dónde? | {0} depuis : {1}\nVers où ?
+A kukába a Del billentyűvel lehet tenni fájlt. | Use the Del key to move files to the Trash. | Dateien legen Sie mit der Taste Entf in den Papierkorb. | Use la tecla Supr para enviar archivos a la papelera. | Utilisez la touche Suppr pour mettre des fichiers à la corbeille.
+Ez a célmappa nem létezik. | This destination folder does not exist. | Dieser Zielordner existiert nicht. | Esta carpeta de destino no existe. | Ce dossier de destination n’existe pas.
+Áthelyezés a kukába | Move to Trash | In den Papierkorb verschieben | Mover a la papelera | Mettre à la corbeille
+{0} a kukába kerül. Onnan később visszaállítható. | Moving to the Trash: {0}. You can restore from there later. | In den Papierkorb: {0}. Von dort ist die Wiederherstellung später möglich. | Se enviará a la papelera: {0}. Podrá restaurarlo más adelante. | Mise à la corbeille : {0}. Vous pourrez restaurer plus tard.
+A kukában lévő fájlokat visszaállítani, kimásolni vagy végleg törölni lehet. | Files in the Trash can be restored, copied out or permanently deleted. | Dateien im Papierkorb können wiederhergestellt, herauskopiert oder endgültig gelöscht werden. | Los archivos de la papelera se pueden restaurar, copiar fuera o eliminar definitivamente. | Les fichiers de la corbeille peuvent être restaurés, copiés ailleurs ou supprimés définitivement.
+Előbb jelöld ki, mit szeretnél visszaállítani. | First select what you want to restore. | Wählen Sie zuerst aus, was wiederhergestellt werden soll. | Seleccione primero lo que quiere restaurar. | Sélectionnez d’abord ce que vous voulez restaurer.
+A kuka már üres. | The Trash is already empty. | Der Papierkorb ist bereits leer. | La papelera ya está vacía. | La corbeille est déjà vide.
+{0} végleg törlődik, a kukából sem állítható vissza. | Permanently deleting: {0}. This cannot be undone, not even from the Trash. | Endgültig gelöscht wird: {0}. Das lässt sich nicht rückgängig machen, auch nicht über den Papierkorb. | Se eliminará definitivamente: {0}. No se puede deshacer, ni siquiera desde la papelera. | Suppression définitive : {0}. Cette action est irréversible, même depuis la corbeille.
+Egyszerre egy fájlt lehet átnevezni. | You can rename one file at a time. | Es kann immer nur eine Datei umbenannt werden. | Solo se puede renombrar un archivo a la vez. | Vous ne pouvez renommer qu’un fichier à la fois.
+Ilyen nevű elem már van ebben a mappában. | This folder already contains an item with that name. | In diesem Ordner gibt es bereits ein Objekt mit diesem Namen. | Ya existe un elemento con ese nombre en esta carpeta. | Ce dossier contient déjà un élément portant ce nom.
+Itt jön létre: {0} | It will be created in: {0} | Wird erstellt in: {0} | Se creará en: {0} | Sera créé dans : {0}
+Létrehozás | Create | Erstellen | Crear | Créer
+Ezen a helyen nincs kuka. | There is no Trash at this location. | An diesem Ort gibt es keinen Papierkorb. | No hay papelera en esta ubicación. | Il n’y a pas de corbeille à cet emplacement.
+Kész, de nem minden sikerült | Finished, but not everything succeeded | Fertig, aber nicht alles hat geklappt | Terminado, pero no todo salió bien | Terminé, mais tout n’a pas réussi
+{0} elem kimaradt hiba miatt. | {0} items were skipped because of errors. | {0} Objekte wurden wegen Fehlern übersprungen. | Se omitieron {0} elementos por errores. | {0} éléments ont été ignorés à cause d’erreurs.
+{0} elem kimaradt hiba miatt.#1 | {0} item was skipped because of an error. | {0} Objekt wurde wegen eines Fehlers übersprungen. | Se omitió {0} elemento por un error. | {0} élément a été ignoré à cause d’une erreur.
+A többi ütközésnél is ezt tegye | Do this for all other conflicts | Für alle weiteren Konflikte übernehmen | Hacer lo mismo con los demás conflictos | Appliquer aux autres conflits
+Amit hozol | Incoming | Neu | Entrante | Entrant
+Ami már ott van | Already there | Bereits vorhanden | Ya existente | Déjà présent
+Ez az újabb | This one is newer | Diese Version ist neuer | Este es más reciente | Celui-ci est plus récent
+Már van ilyen nevű mappa | A folder with this name already exists | Ein Ordner mit diesem Namen existiert bereits | Ya existe una carpeta con ese nombre | Un dossier portant ce nom existe déjà
+Már van ilyen nevű fájl | A file with this name already exists | Eine Datei mit diesem Namen existiert bereits | Ya existe un archivo con ese nombre | Un fichier portant ce nom existe déjà
+„{0}” már megtalálható itt: {1} | “{0}” already exists in: {1} | „{0}“ ist bereits vorhanden in: {1} | «{0}» ya existe en: {1} | « {0} » existe déjà dans : {1}
+Kihagyás | Skip | Überspringen | Omitir | Ignorer
+Mindkettő | Keep both | Beide behalten | Conservar ambos | Garder les deux
+Összefésülés | Merge | Zusammenführen | Combinar | Fusionner
+Felülírás | Overwrite | Überschreiben | Sobrescribir | Remplacer
+A többi hibás elemet is hagyja ki | Skip all other items with errors too | Auch alle weiteren fehlerhaften Objekte überspringen | Omitir también los demás elementos con errores | Ignorer aussi les autres éléments en erreur
+Hiba történt | An error occurred | Ein Fehler ist aufgetreten | Se produjo un error | Une erreur s’est produite
+Leállítás | Stop | Anhalten | Detener | Arrêter
+Újra | Retry | Wiederholen | Reintentar | Réessayer
+Másolás folyamatban | Copying | Wird kopiert | Copiando | Copie en cours
+Áthelyezés folyamatban | Moving | Wird verschoben | Moviendo | Déplacement en cours
+Visszaállítás folyamatban | Restoring | Wird wiederhergestellt | Restaurando | Restauration en cours
+Törlés folyamatban | Deleting | Wird gelöscht | Eliminando | Suppression en cours
+Megszakítás | Cancel | Abbrechen | Cancelar | Annuler
+Folytatás | Resume | Fortsetzen | Reanudar | Reprendre
+Szünet | Pause | Pause | Pausar | Pause
+Háttérbe | Run in background | Im Hintergrund | En segundo plano | En arrière-plan
+Törlés | Delete | Löschen | Eliminar | Supprimer
+{0}%, szünetel | {0}%, paused | {0} %, angehalten | {0} %, en pausa | {0} %, en pause
+{0} / {1} elem | {0} / {1} items | {0} / {1} Objekte | {0} / {1} elementos | {0} / {1} éléments
+{0} perc | {0} min | {0} Min. | {0} min | {0} min
+{0} mp | {0} s | {0} Sek. | {0} s | {0} s
+{0}/s, még {1} | {0}/s, {1} left | {0}/s, noch {1} | {0}/s, quedan {1} | {0}/s, reste {1}
+{0}  sorban: {1} | {0}  queued: {1} | {0}  wartend: {1} | {0}  en cola: {1} | {0}  en attente : {1}
+Még fut egy művelet | An operation is still running | Ein Vorgang läuft noch | Aún hay una operación en curso | Une opération est encore en cours
+Ha most kilépsz, a művelet leáll. A már átmásolt fájlok megmaradnak, félkész fájl nem marad. | If you quit now, the operation stops. Files already copied are kept, and no partial files are left behind. | Wenn Sie jetzt beenden, wird der Vorgang gestoppt. Bereits kopierte Dateien bleiben erhalten, unvollständige werden entfernt. | Si sale ahora, la operación se detendrá. Los archivos ya copiados se conservan y no quedan archivos incompletos. | Si vous quittez maintenant, l’opération s’arrête. Les fichiers déjà copiés sont conservés, aucun fichier incomplet ne reste.
+Leállítás és kilépés | Stop and quit | Anhalten und beenden | Detener y salir | Arrêter et quitter
+Maradok | Stay | Bleiben | Quedarme | Rester
+Hálózati meghajtó… | Network drive… | Netzlaufwerk… | Unidad de red… | Lecteur réseau…
+Átvétel a Thunarból… | Import from Thunar… | Aus Thunar übernehmen… | Importar de Thunar… | Importer depuis Thunar…
+A Carin névjegye | About Carin | Über Carin | Acerca de Carin | À propos de Carin
+A név nem lehet üres. | The name cannot be empty. | Der Name darf nicht leer sein. | El nombre no puede estar vacío. | Le nom ne peut pas être vide.
+Ez a név nem használható. | This name cannot be used. | Dieser Name kann nicht verwendet werden. | No se puede usar este nombre. | Ce nom ne peut pas être utilisé.
+A névben nem lehet / jel. | The name cannot contain a / character. | Der Name darf kein / enthalten. | El nombre no puede contener el carácter /. | Le nom ne peut pas contenir le caractère /.
