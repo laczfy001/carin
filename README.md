@@ -16,11 +16,11 @@ A kész csomagok a tárhely **Releases** oldalán vannak.
 | Debian 13 | `sudo apt install ./carin_*.deb` |
 | Fedora | `sudo dnf install ./carin-*.rpm` |
 | Arch Linux | `sudo pacman -U carin-*.pkg.tar.zst` |
-| NixOS, kipróbálás | `nix run github:FELHASZNALO/carin` |
+| NixOS, kipróbálás | `nix run github:laczfy001/carin` |
 
 NixOS-re tartósan, a rendszer flake-jében:
 
-    inputs.carin.url = "github:FELHASZNALO/carin";
+    inputs.carin.url = "github:laczfy001/carin";
     # a modules listába:
     carin.nixosModules.default
     { programs.carin.enable = true; }
