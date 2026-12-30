@@ -64,7 +64,7 @@ impl Ui {
     fn launch_with(self: &Rc<Self>, app: &gio::AppInfo) {
         let uris = self.pane().uris();
         let uris: Vec<&str> = uris.iter().map(|s| s.as_str()).collect();
-        let ctx = gtk::prelude::WidgetExt::display(&self.win).app_launch_context();
+        let ctx = crate::start::context(&self.win);
         if let Err(e) = app.launch_uris(&uris, Some(&ctx)) {
             self.error(tr("Nem nyitható meg"), e.message());
         }

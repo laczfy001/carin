@@ -451,19 +451,21 @@ impl Ui {
         let mut c = Command::new(p);
         c.current_dir(p.parent().unwrap_or(p)).stdin(Stdio::null()).process_group(0);
         let name = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        let mut child = match c.spawn() {
-            Ok(c) => c,
-            Err(e) => return self.error(tr("Nem indítható el"), &trf("„{0}”: {1}", &[&name, &e])),
-        };
+        let id = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
         let (tx, rx) = async_channel::bounded(1);
+        let title = name.clone();
         std::thread::spawn(move || {
-            let t = Instant::now();
-            let bad = child.wait().is_ok_and(|s| !s.success());
-            let _ = tx.send_blocking(bad && t.elapsed().as_secs() < 5);
+            let r = crate::start::spawn(c, &id, &title).map(|mut child| {
+                let t = Instant::now();
+                child.wait().is_ok_and(|s| !s.success()) && t.elapsed().as_secs() < 5
+            });
+            let _ = tx.send_blocking(r);
         });
         glib::spawn_future_local(clone!(#[weak(rename_to = ui)] self, async move {
-            if rx.recv().await == Ok(true) {
-                ui.error(tr("A program azonnal leállt"), &trf("„{0}” hibával kilépett. AppImage esetén gyakran a FUSE hiányzik: Debianon a libfuse2t64 vagy a libfuse2 csomag.", &[&name]));
+            match rx.recv().await {
+                Ok(Ok(true)) => ui.error(tr("A program azonnal leállt"), &trf("„{0}” hibával kilépett. AppImage esetén gyakran a FUSE hiányzik: Debianon a libfuse2t64 vagy a libfuse2 csomag.", &[&name])),
+                Ok(Err(e)) => ui.error(tr("Nem indítható el"), &trf("„{0}”: {1}", &[&name, &e])),
+                _ => {}
             }
         }));
     }
@@ -491,7 +493,7 @@ impl Ui {
     pub fn launch(self: &Rc<Self>, f: &gio::File) {
         let (ui, f) = (self.clone(), f.clone());
         glib::spawn_future_local(async move {
-            let ctx = gtk::prelude::WidgetExt::display(&ui.win).app_launch_context();
+            let ctx = crate::start::context(&ui.win);
             let r = gio::AppInfo::launch_default_for_uri_future(&f.uri(), Some(&ctx)).await;
             if r.as_ref().is_err_and(|e| e.matches(gio::IOErrorEnum::NotSupported)) {
                 // Nincs hozzárendelt program: válasszon egyet.
