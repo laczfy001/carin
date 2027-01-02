@@ -585,7 +585,7 @@ impl Ui {
                 self.arrange();
                 self.pane().focus();
             }
-            _ if !shift && self.list_has_keys() && p.steer(key) => {}
+            _ if self.list_has_keys() && p.steer(key, shift) => {}
             _ => {
                 let c = key.to_unicode().filter(|c| !c.is_control() && !m.contains(gdk::ModifierType::SUPER_MASK));
                 if !c.is_some_and(|c| p.type_ahead(c)) {

@@ -98,6 +98,31 @@ fn swap(n: i32) -> i32 {
     [0, 1, 3, 2][n as usize]
 }
 
+/// Egy kijelölt sor vagy csempe, amely teljes egészében látszik.
+fn visible_choice(w: &gtk::Widget, list: &gtk::Widget) -> Option<gtk::Widget> {
+    let mut next = w.first_child();
+    while let Some(c) = next {
+        next = c.next_sibling();
+        if !c.is_mapped() {
+            continue;
+        }
+        if matches!(c.css_name().as_str(), "row" | "child") {
+            if c.state_flags().contains(gtk::StateFlags::SELECTED) {
+                let fits = c.parent().zip(c.compute_bounds(list)).is_some_and(|(p, r)| {
+                    // Az oszlopos nézet tetejét a fejléc foglalja, ezért a sorokat tartó rész széleihez mérünk.
+                    p.compute_bounds(list).is_some_and(|v| r.y() >= v.y() - 0.5 && r.y() + r.height() <= v.y() + v.height() + 0.5)
+                });
+                if fits {
+                    return Some(c);
+                }
+            }
+        } else if let Some(x) = visible_choice(&c, list) {
+            return Some(x);
+        }
+    }
+    None
+}
+
 fn sorter(f: impl Fn(&gio::FileInfo, &gio::FileInfo) -> std::cmp::Ordering + 'static) -> gtk::CustomSorter {
     gtk::CustomSorter::new(move |a, b| f(info(a), info(b)).into())
 }
@@ -391,22 +416,15 @@ impl Pane {
         }
     }
 
-    /// Ha a billentyűzet a csere után magánál a panelnél maradt, visszakapja a lista, különben a nyilak nem működnének.
-    /// A görgetés közben a helyén marad.
+    /// Ha a billentyűzet a csere után magánál a panelnél maradt, visszakapja a kijelölt sor, de csak ha teljesen látszik.
+    /// Különben a lista odaugrana, és egy folyton változó mappában ugrálna; ilyenkor a `steer` viszi tovább a nyilakat.
     fn regain(self: &Rc<Self>) {
         glib::idle_add_local_once(clone!(#[weak(rename_to = me)] self, move || {
             let mine = gtk::prelude::GtkWindowExt::focus(&me.ui().win).is_some_and(|w| w == *me.root.upcast_ref::<gtk::Widget>());
-            if mine && me.sel.n_items() > 0 {
-                let at = me.scroller().map(|a| (a.value(), a));
-                me.focus();
-                if let Some((v, a)) = at {
-                    // A lista a kurzor sorához görgetne; még a következő kirajzolás előtt visszaállítjuk.
-                    let left = Cell::new(2);
-                    me.root.add_tick_callback(move |_, _| {
-                        a.set_value(v);
-                        left.set(left.get() - 1);
-                        if left.get() > 0 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break }
-                    });
+            if mine {
+                let list: &gtk::Widget = if me.view.get() == 0 { me.col.upcast_ref() } else { me.grid.upcast_ref() };
+                if let Some(row) = visible_choice(list, list) {
+                    row.grab_focus();
                 }
             }
         }));
@@ -414,7 +432,7 @@ impl Pane {
 
     /// Nyilak és Enter akkor is, ha a billentyűzet épp nem a lista egyik során van (például mert az a sor
     /// kigördült a képből, és közben frissült a mappa). Igaz, ha elintézte.
-    pub fn steer(self: &Rc<Self>, key: gdk::Key) -> bool {
+    pub fn steer(self: &Rc<Self>, key: gdk::Key, shift: bool) -> bool {
         use gdk::Key as K;
         let n = self.sel.n_items();
         let on_row = gtk::prelude::GtkWindowExt::focus(&self.ui().win).is_some_and(|w| {
@@ -428,6 +446,11 @@ impl Pane {
         let cur = if s.is_empty() { None } else { Some(s.nth(0)) };
         // Ikonos nézetben a sor hossza változó: ott az első leütés csak odaviszi a kurzort.
         let by = |d: i64| cur.map_or(self.last.get().min(n - 1), |c| (c as i64 + if self.view.get() == 0 { d } else { 0 }).clamp(0, n as i64 - 1) as u32);
+        // Kijelölés bővítésekor az első leütés csak visszaviszi a kurzort, hogy a kijelölés ne vesszen el.
+        if shift && matches!(key, K::Down | K::Up | K::Page_Down | K::Page_Up | K::Home | K::End | K::KP_Down | K::KP_Up) {
+            self.focus();
+            return true;
+        }
         let p = match key {
             K::Down | K::KP_Down => by(1),
             K::Up | K::KP_Up => by(-1),
@@ -445,10 +468,6 @@ impl Pane {
         };
         self.jump(p);
         true
-    }
-
-    fn scroller(&self) -> Option<gtk::Adjustment> {
-        if self.view.get() == 0 { self.col.vadjustment() } else { self.grid.vadjustment() }
     }
 
     /// A rendezés oszlopa (0 = név, 1 = méret, 2 = dátum, 3 = típus), és hogy csökkenő-e.

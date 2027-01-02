@@ -51,7 +51,7 @@ dependencies = [
 
 [[package]]
 name = "carin"
-version = "0.8.3"
+version = "0.8.4"
 dependencies = [
  "async-channel",
  "gtk4",
