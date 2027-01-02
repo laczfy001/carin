@@ -12,6 +12,10 @@ use std::rc::Rc;
 
 /// Hol van ez a mappa: helyben a meghajtó azonosítója, hálózaton a kiszolgáló és a megosztás.
 fn place(f: &gio::File) -> String {
+    // Húzás közben minden mozdulatnál lefut, ezért hálózati meghajtóhoz nem nyúlhat.
+    if let Some(m) = crate::slow::mount_of(f) {
+        return m.display().to_string();
+    }
     match f.path().filter(|_| f.is_native()) {
         Some(p) => std::fs::metadata(p).map(|m| m.dev().to_string()).unwrap_or_default(),
         None => f.uri().split('/').take(4).collect::<Vec<_>>().join("/"),

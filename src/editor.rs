@@ -173,7 +173,7 @@ struct Doc {
     busy: Cell<bool>,
     /// Minden módosításnál nő: így derül ki, ha mentés közben is gépeltek.
     edits: Cell<u64>,
-    watch: RefCell<Option<gio::FileMonitor>>,
+    watch: RefCell<Option<crate::slow::Watch>>,
 }
 
 impl Doc {
@@ -974,9 +974,8 @@ impl Editor {
         if !f.is_native() {
             return;
         }
-        let Ok(m) = f.monitor_file(gio::FileMonitorFlags::WATCH_MOVES, None::<&gio::Cancellable>) else { return };
         let wait: Rc<Cell<bool>> = Rc::default();
-        m.connect_changed(clone!(#[weak(rename_to = me)] self, #[weak] d, move |_, _, _, _| {
+        let w = crate::slow::Watch::new(&f, false, clone!(#[weak(rename_to = me)] self, #[weak] d, move || {
             if wait.replace(true) {
                 return;
             }
@@ -986,7 +985,7 @@ impl Editor {
                 glib::spawn_future_local(async move { me.compare(&d).await });
             }));
         }));
-        d.watch.replace(Some(m));
+        d.watch.replace(w);
     }
 
     async fn compare(self: &Rc<Self>, d: &Rc<Doc>) {

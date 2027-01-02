@@ -49,6 +49,7 @@ pub struct Ui {
     pub tabs: Tabs,
     /// Tárhely: cím → (szabad, összes).
     pub usage: RefCell<HashMap<String, (u64, u64)>>,
+    pub space: crate::slow::Space,
     pub gauges: RefCell<Vec<Rc<dyn Fn()>>>,
     side_scroll: gtk::ScrolledWindow,
     preview: Preview,
@@ -205,7 +206,7 @@ impl Ui {
 
         let ui = Rc::new(Self {
             win: win.clone(), panes, active: Cell::new(0), thumbs: Thumbs::new(), side, side_items: RefCell::default(), monitor: gio::VolumeMonitor::get(), found: RefCell::default(),
-            keyring: Cell::new(false), tabs, usage: RefCell::default(), gauges: RefCell::default(), side_scroll, preview, filter, b_dual, b_prev, b_op, b_menu, b_back: b_back.clone(), b_fwd: b_fwd.clone(), b_up: b_up.clone(), _theme: theme, dual: Cell::new(flag("ket_panel", true)),
+            keyring: Cell::new(false), tabs, usage: RefCell::default(), space: Default::default(), gauges: RefCell::default(), side_scroll, preview, filter, b_dual, b_prev, b_op, b_menu, b_back: b_back.clone(), b_fwd: b_fwd.clone(), b_up: b_up.clone(), _theme: theme, dual: Cell::new(flag("ket_panel", true)),
             prev: Cell::new(flag("elonezet", true)), sidebar: Cell::new(flag("oldalsav", true)), hidden: Cell::new(flag("rejtett", false)), width: Cell::new(1280), ready: Cell::new(false),
             job: RefCell::default(), queue: RefCell::default(), clip: RefCell::default(), quitting: Cell::new(false), asking: Cell::new(false), editor: RefCell::default(), drag: RefCell::default(), pack: Cell::new(0), filtering: Cell::new(false), me: OnceCell::new(),
         });
@@ -280,14 +281,14 @@ impl Ui {
         }));
         win.connect_close_request(clone!(#[strong] ui, move |_| ui.close()));
 
-        let dir = |k: &str| kf.string("nezet", k).ok().map(|u| gio::File::for_uri(&u)).filter(|f| f.is_native() && f.query_exists(None::<&gio::Cancellable>)).unwrap_or_else(home);
+        let dir = |k: &str| kf.string("nezet", k).ok().map(|u| gio::File::for_uri(&u)).filter(|f| f.is_native() && crate::slow::exists(f)).unwrap_or_else(home);
         for (n, p) in ui.panes.iter().enumerate() {
             p.set_view(kf.integer("nezet", &format!("nezet{n}")).unwrap_or(0).clamp(0, 2) as u8);
             p.set_sorting(kf.integer("nezet", &format!("rendezes{n}")).unwrap_or(0), flag(&format!("csokkeno{n}"), false));
             let f = files.get(n).cloned().unwrap_or_else(|| if n == 0 { home() } else { dir("mappa1") });
             if n == 0 {
                 // Induláskor a legutóbbi lapok jönnek vissza, kivéve ha parancssorból kaptunk mappát.
-                let old: Vec<gio::File> = kf.string("nezet", "lapok").map(|l| l.split(' ').filter(|u| !u.is_empty()).map(gio::File::for_uri).filter(|f| f.is_native() && f.query_exists(None::<&gio::Cancellable>)).collect()).unwrap_or_default();
+                let old: Vec<gio::File> = kf.string("nezet", "lapok").map(|l| l.split(' ').filter(|u| !u.is_empty()).map(gio::File::for_uri).filter(|f| f.is_native() && crate::slow::exists(f)).collect()).unwrap_or_default();
                 let cur = (kf.integer("nezet", "lap").unwrap_or(0).max(0) as usize).min(old.len().saturating_sub(1));
                 let (list, cur) = if files.is_empty() && !old.is_empty() { (old, cur) } else { (vec![f], 0) };
                 p.start(&list[cur]);
@@ -1051,7 +1052,7 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
             let k = kind.selected();
             let full = format!("{t}{}", crate::archive::FORMATS[k as usize].0);
             let to = dir.child(&full);
-            if to.is_native() && to.query_exists(None::<&gio::Cancellable>) {
+            if to.is_native() && crate::slow::mount_of(&to).is_none() && to.query_exists(None::<&gio::Cancellable>) {
                 fail(tr("Ilyen nevű elem már van ebben a mappában."));
                 return;
             }
@@ -1343,6 +1344,8 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
                 ui.quitting.set(true);
                 ui.queue.borrow_mut().clear();
                 let running = ui.job.borrow().as_ref().map(|j| j.ctl.stop()).is_some();
+                // Elnémult meghajtón a művelet nem tud leállni; a kilépést ez ne akadályozza.
+                crate::slow::after(8, clone!(#[weak] ui, move || ui.win.destroy()));
                 if !running {
                     ui.win.destroy();
                 }

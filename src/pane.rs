@@ -1,5 +1,6 @@
 //! Egy fájlpanel: útvonal, három nézet, állapotsor.
 use crate::i18n::{tr, trf, trn};
+use crate::slow::{self, Watch};
 use crate::thumbs::Flag;
 use crate::ui::Ui;
 use crate::util::*;
@@ -48,7 +49,7 @@ pub struct Pane {
     want: RefCell<Option<String>>,
     pending: RefCell<HashMap<gtk::ListItem, Flag>>,
     quiet: Cell<bool>,
-    watch: RefCell<Option<gio::FileMonitor>>,
+    watch: RefCell<Option<Watch>>,
     waiting: Cell<bool>,
     /// Begépelt névkezdet és az utolsó betű ideje.
     typed: RefCell<(String, Option<std::time::Instant>)>,
@@ -797,6 +798,14 @@ impl Pane {
         self.dirty.set(false);
         self.loading.set(true);
         let dir = self.dir.borrow().clone();
+        if fresh {
+            slow::after(8, clone!(#[weak(rename_to = me)] self, move || {
+                // Ha később mégis megjön a válasz, a lista magától megjelenik.
+                if me.round.get() == round && me.loading.get() && me.store.n_items() == 0 && me.stack.visible_child_name().is_some_and(|n| n != "msg") {
+                    me.say(tr("Ez a hely nem válaszol.\nVárhatsz rá, vagy közben máshová is léphetsz."));
+                }
+            }));
+        }
         let attrs = if dir.is_native() { ATTRS } else { ATTRS_NET };
         glib::spawn_future_local(clone!(#[weak(rename_to = me)] self, async move {
             let r = me.fetch(&dir, attrs, round, fresh).await;
@@ -829,8 +838,14 @@ impl Pane {
                 // A megnyitott mappát közben törölték vagy átnevezték: a legközelebbi meglévő szülőre lépünk.
                 Err(e) if !fresh && e.matches(gio::IOErrorEnum::NotFound) && dir.is_native() => {
                     let mut p = dir.parent();
-                    while let Some(x) = p.as_ref().filter(|x| !x.query_exists(None::<&gio::Cancellable>)) {
+                    while let Some(x) = p.clone() {
+                        if x.query_info_future("standard::type", gio::FileQueryInfoFlags::NONE, glib::Priority::DEFAULT).await.is_ok() {
+                            break;
+                        }
                         p = x.parent();
+                    }
+                    if me.round.get() != round {
+                        return;
                     }
                     me.load(&p.unwrap_or_else(home));
                 }
@@ -926,13 +941,8 @@ impl Pane {
     }
 
     fn watch(self: &Rc<Self>, f: &gio::File) {
-        if let Some(m) = self.watch.take() {
-            m.cancel();
-        }
-        if let Ok(m) = f.monitor_directory(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE) {
-            m.connect_changed(clone!(#[weak(rename_to = me)] self, move |_, _, _, _| me.touch()));
-            self.watch.replace(Some(m));
-        }
+        self.watch.take();
+        self.watch.replace(Watch::new(f, true, clone!(#[weak(rename_to = me)] self, move || me.touch())));
     }
 
     fn load(self: &Rc<Self>, f: &gio::File) {
@@ -964,6 +974,8 @@ impl Pane {
         }
         self.last.set(0);
         self.free.set_text("");
+        // Üres mappából jövet a lista nem változott, ezért külön kell szólni, hogy most betöltés van, nem „üres mappa”.
+        self.settle();
         self.read(true);
         self.bin.set_visible(is_trash(f) && f.parent().is_none());
         if f.is_native() || is_trash(f) {
@@ -980,9 +992,10 @@ impl Pane {
     pub fn free_space(self: &Rc<Self>) {
         let f = self.dir.borrow().clone();
         glib::spawn_future_local(clone!(#[weak(rename_to = me)] self, async move {
-            if let Ok(i) = f.query_filesystem_info_future("filesystem::free", glib::Priority::LOW).await {
-                if me.dir.borrow().equal(&f) && i.has_attribute("filesystem::free") {
-                    me.free.set_text(&trf("{0} szabad", &[&size(i.attribute_uint64("filesystem::free"))]));
+            let ui = me.ui();
+            if let Some((free, _)) = ui.space.space(&f).await {
+                if me.dir.borrow().equal(&f) {
+                    me.free.set_text(&trf("{0} szabad", &[&size(free)]));
                 }
             }
         }));

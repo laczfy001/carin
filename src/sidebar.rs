@@ -66,7 +66,7 @@ impl Ui {
             (glib::UserDirectory::Music, "folder-music-symbolic"),
             (glib::UserDirectory::Downloads, "folder-download-symbolic"),
         ] {
-            if let Some(p) = glib::user_special_dir(d).filter(|p| *p != glib::home_dir() && p.is_dir()) {
+            if let Some(p) = glib::user_special_dir(d).filter(|p| *p != glib::home_dir() && crate::slow::exists(&gio::File::for_path(p))) {
                 let f = gio::File::for_path(p);
                 v.push(Item::new(&label(&f), icon, &f));
             }
@@ -210,8 +210,7 @@ impl Ui {
                 let ask: Rc<dyn Fn()> = Rc::new(clone!(#[weak(rename_to = ui)] self, move || {
                     let (f, show) = (f.clone(), show.clone());
                     glib::spawn_future_local(clone!(#[weak] ui, async move {
-                        let Ok(i) = f.query_filesystem_info_future("filesystem::free,filesystem::size", glib::Priority::LOW).await else { return };
-                        let (free, all) = (i.attribute_uint64("filesystem::free"), i.attribute_uint64("filesystem::size"));
+                        let Some((free, all)) = ui.space.space(&f).await else { return };
                         if all > 0 {
                             ui.usage.borrow_mut().insert(f.uri().into(), (free, all));
                             show(free, all);

@@ -8,6 +8,7 @@ mod ops;
 mod pane;
 mod props;
 mod sidebar;
+mod slow;
 mod start;
 mod tabs;
 mod theme;

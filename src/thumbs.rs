@@ -34,7 +34,8 @@ pub struct Thumb {
 type Callback = Box<dyn FnOnce(Option<Thumb>)>;
 
 pub struct Thumbs {
-    queue: Arc<(Mutex<Vec<Req>>, Condvar)>,
+    /// A hálózati képek külön szálon töltődnek, hogy egy elnémult meghajtó a helyieket ne tartsa fel.
+    queue: [Arc<(Mutex<Vec<Req>>, Condvar)>; 2],
     waiting: RefCell<HashMap<u64, (String, Callback)>>,
     cache: RefCell<HashMap<String, Thumb>>,
     order: RefCell<VecDeque<String>>,
@@ -62,10 +63,10 @@ fn load(path: &PathBuf, px: i32) -> Option<Raw> {
 
 impl Thumbs {
     pub fn new() -> Rc<Self> {
-        let queue: Arc<(Mutex<Vec<Req>>, Condvar)> = Arc::default();
+        let queue: [Arc<(Mutex<Vec<Req>>, Condvar)>; 2] = Default::default();
         let (tx, rx) = async_channel::unbounded::<(u64, Option<Raw>)>();
-        for _ in 0..2 {
-            let (q, tx) = (queue.clone(), tx.clone());
+        for n in [0, 0, 1] {
+            let (q, tx) = (queue[n].clone(), tx.clone());
             std::thread::spawn(move || loop {
                 let mut g = q.0.lock().unwrap();
                 // A legutóbb kért kép az első: az látszik éppen a képernyőn.
@@ -124,8 +125,9 @@ impl Thumbs {
         }
         let id = self.next.replace(self.next.get() + 1);
         self.waiting.borrow_mut().insert(id, (key, Box::new(cb)));
-        self.queue.0.lock().unwrap().push(Req { id, path, px, drop: drop.clone() });
-        self.queue.1.notify_one();
+        let q = &self.queue[crate::slow::mount_of(&gtk::gio::File::for_path(&path)).is_some() as usize];
+        q.0.lock().unwrap().push(Req { id, path, px, drop: drop.clone() });
+        q.1.notify_one();
         drop
     }
 }
