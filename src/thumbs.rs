@@ -39,16 +39,25 @@ pub struct Thumbs {
     cache: RefCell<HashMap<String, Thumb>>,
     order: RefCell<VecDeque<String>>,
     next: Cell<u64>,
+    /// A tárolt képek mérete bájtban.
+    held: Cell<usize>,
 }
 
+/// Ennyi memóriát foglalhatnak a megjegyzett képek.
+const KEEP: usize = 64 << 20;
+
 fn load(path: &PathBuf, px: i32) -> Option<Raw> {
-    let (_, w, h) = Pixbuf::file_info(path)?;
-    if w <= 0 || h <= 0 || w as i64 * h as i64 > 250_000_000 {
+    let (kind, w, h) = Pixbuf::file_info(path)?;
+    // A JPEG kicsinyítve olvasható, a többit előbb teljes méretben ki kell bontani.
+    let max = if kind.name().is_some_and(|n| n == "jpeg") { 250_000_000 } else { 80_000_000 };
+    if w <= 0 || h <= 0 || w as i64 * h as i64 > max {
         return None;
     }
     let p = if w > px || h > px { Pixbuf::from_file_at_scale(path, px, px, true) } else { Pixbuf::from_file(path) }.ok()?;
+    // Az elforgatva tárolt fotónál a felbontás is fordítva értendő.
+    let turned = p.option("orientation").is_some_and(|o| matches!(o.as_str(), "5" | "6" | "7" | "8"));
     let p = p.apply_embedded_orientation().unwrap_or(p);
-    Some(Raw { w: p.width(), h: p.height(), stride: p.rowstride() as usize, alpha: p.has_alpha(), data: p.read_pixel_bytes(), full: (w, h) })
+    Some(Raw { w: p.width(), h: p.height(), stride: p.rowstride() as usize, alpha: p.has_alpha(), data: p.read_pixel_bytes(), full: if turned { (h, w) } else { (w, h) } })
 }
 
 impl Thumbs {
@@ -73,7 +82,7 @@ impl Thumbs {
                 }
             });
         }
-        let me = Rc::new(Self { queue, waiting: RefCell::default(), cache: RefCell::default(), order: RefCell::default(), next: Cell::new(1) });
+        let me = Rc::new(Self { queue, waiting: RefCell::default(), cache: RefCell::default(), order: RefCell::default(), next: Cell::new(1), held: Cell::new(0) });
         let weak = Rc::downgrade(&me);
         glib::spawn_future_local(async move {
             while let Ok((id, raw)) = rx.recv().await {
@@ -84,13 +93,20 @@ impl Thumbs {
                     Thumb { tex: gdk::MemoryTexture::new(r.w, r.h, f, &r.data, r.stride).upcast(), full: r.full }
                 });
                 if let Some(t) = &t {
-                    me.cache.borrow_mut().insert(key.clone(), t.clone());
-                    me.order.borrow_mut().push_back(key);
-                    if me.order.borrow().len() > 500 {
-                        if let Some(old) = me.order.borrow_mut().pop_front() {
-                            me.cache.borrow_mut().remove(&old);
+                    let cost = |t: &Thumb| t.tex.width() as usize * t.tex.height() as usize * 4;
+                    let mut now = me.held.get() + cost(t);
+                    match me.cache.borrow_mut().insert(key.clone(), t.clone()) {
+                        // Ugyanazt kétszer is kérhették.
+                        Some(old) => now -= cost(&old),
+                        None => me.order.borrow_mut().push_back(key),
+                    }
+                    while now > KEEP {
+                        let Some(old) = me.order.borrow_mut().pop_front() else { break };
+                        if let Some(t) = me.cache.borrow_mut().remove(&old) {
+                            now -= cost(&t);
                         }
                     }
+                    me.held.set(now);
                 }
                 cb(t);
             }

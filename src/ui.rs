@@ -72,7 +72,7 @@ pub struct Ui {
     clip: RefCell<Option<(Kind, Vec<String>)>>,
     quitting: Cell<bool>,
     asking: Cell<bool>,
-    editor: RefCell<Option<Rc<Editor>>>,
+    editor: RefCell<std::rc::Weak<Editor>>,
     /// Az éppen húzott fájlok, és a mappa, ahonnan jönnek.
     pub drag: RefCell<Option<(gio::File, Vec<String>)>>,
     /// A legutóbb választott tömörítési formátum.
@@ -95,6 +95,8 @@ struct Preview {
     name: gtk::Label,
     meta: gtk::Grid,
     gen: Cell<u64>,
+    /// Amit éppen mutat: ha ez nem változik, nem rajzoljuk újra.
+    what: RefCell<String>,
     flag: RefCell<Option<Flag>>,
 }
 
@@ -120,7 +122,7 @@ impl Preview {
         root.append(&stage);
         // Hosszú fájlnévnél se nőjön: ami nem fér ki, görgethető.
         root.append(&gtk::ScrolledWindow::builder().child(&low).vexpand(true).hscrollbar_policy(gtk::PolicyType::External).build());
-        Self { edit, root, stage, pic, icon, text, name, meta, gen: Cell::new(0), flag: RefCell::default() }
+        Self { edit, root, stage, pic, icon, text, name, meta, gen: Cell::new(0), what: RefCell::default(), flag: RefCell::default() }
     }
 
     fn row(&self, n: i32, k: &str, v: &str) {
@@ -482,9 +484,9 @@ impl Ui {
             return;
         }
         let Some(app) = self.win.application() else { return };
-        let open = self.editor.borrow().clone().filter(|e| e.alive());
+        let open = self.editor.borrow().upgrade().filter(|e| e.alive());
         let e = open.unwrap_or_else(|| Editor::new(&app));
-        self.editor.replace(Some(e.clone()));
+        self.editor.replace(Rc::downgrade(&e));
         for f in v {
             e.open(&f);
         }
@@ -561,6 +563,8 @@ impl Ui {
             K::F5 => self.transfer(Kind::Copy),
             K::F6 => self.transfer(Kind::Move),
             K::F7 => self.mkdir(),
+            K::Menu => self.key_menu(),
+            K::F10 if shift => self.key_menu(),
             K::F10 => self.b_menu.popup(),
             K::F9 => { let _ = gtk::prelude::WidgetExt::activate_action(&self.win, "win.oldalsav", None); }
             K::F11 => if self.win.is_fullscreen() { self.win.unfullscreen() } else { self.win.fullscreen() },
@@ -580,6 +584,7 @@ impl Ui {
                 self.arrange();
                 self.pane().focus();
             }
+            _ if !shift && self.list_has_keys() && p.steer(key) => {}
             _ => {
                 let c = key.to_unicode().filter(|c| !c.is_control() && !m.contains(gdk::ModifierType::SUPER_MASK));
                 if !c.is_some_and(|c| p.type_ahead(c)) {
@@ -590,11 +595,24 @@ impl Ui {
         stop
     }
 
+    /// Nem egy gomb vagy az oldalsáv várja-e épp a billentyűket?
+    fn list_has_keys(&self) -> bool {
+        gtk::prelude::GtkWindowExt::focus(&self.win).is_none_or(|w| !w.is_mapped() || w == *self.pane().root.upcast_ref::<gtk::Widget>() || w.is_ancestor(&self.pane().root))
+    }
+
     /// Ha a billentyűzet gazdátlan maradt (bezárult menü, kicserélt sor), a panel kapja vissza.
     pub fn keep_focus(&self) {
         if gtk::prelude::GtkWindowExt::focus(&self.win).is_none_or(|w| !w.is_mapped()) {
             self.pane().focus();
         }
+    }
+
+    /// Helyi menü billentyűzetről, az éppen kijelölt sornál.
+    fn key_menu(self: &Rc<Self>) {
+        let p = self.pane().clone();
+        let row = gtk::prelude::GtkWindowExt::focus(&self.win).filter(|w| w.is_ancestor(&p.root)).and_then(|w| w.compute_bounds(&p.root));
+        let (x, y) = row.map_or((40, 80), |r| (r.x() as i32 + 30.min(r.width() as i32 / 2), (r.y() + r.height().min(60.0)) as i32));
+        self.menu(&p, x, y, !p.sel.selection().is_empty());
     }
 
     pub fn menu(self: &Rc<Self>, p: &Rc<Pane>, x: i32, y: i32, on_file: bool) {
@@ -714,7 +732,7 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
     fn help(self: &Rc<Self>) {
         let g = gtk::Grid::builder().row_spacing(5).column_spacing(18).build();
         let left = [("F2", tr("Átnevezés")), ("F5 / F6", tr("Másolás / áthelyezés")), ("F7", tr("Új mappa")), ("Del", tr("Kukába")), ("Shift+Del", tr("Végleges törlés")), ("Ctrl+C / X / V", tr("Másolás, kivágás, beillesztés")), (tr("Ctrl+kattintás"), tr("Több fájl kijelölése")), (tr("Ctrl / Shift+áthúzás"), tr("Másolás / áthelyezés")), ("Ctrl+A", tr("Összes kijelölése")), ("A–Z", tr("Ugrás a betűvel kezdődő névre")), ("Ctrl+F", tr("Szűrés")), ("Ctrl+L", tr("Útvonal beírása")), ("F10", tr("Beállítások"))];
-        let right = [("F3", tr("Két panel")), ("F4", tr("Előnézet")), ("F9", tr("Oldalsáv")), ("Ctrl+1 / 2 / 3", tr("Kicsi, közepes, nagy")), ("Ctrl+H", tr("Rejtett fájlok")), ("Ctrl+R", tr("Frissítés")), ("Ctrl+T / Ctrl+W", tr("Új lap, lap bezárása")), ("Ctrl+Tab", tr("Következő lap")), ("F11", tr("Teljes képernyő")), ("Tab", tr("Másik panel")), ("Alt+← / →", tr("Vissza, előre")), ("Alt+Enter", tr("Tulajdonságok")), ("Ctrl+E", tr("Szerkesztés")), ("Backspace", tr("Szülőmappa")), ("Ctrl+K", tr("Hálózati meghajtó"))];
+        let right = [("F3", tr("Két panel")), ("F4", tr("Előnézet")), ("F9", tr("Oldalsáv")), ("Ctrl+1 / 2 / 3", tr("Kicsi, közepes, nagy")), ("Ctrl+H", tr("Rejtett fájlok")), ("Ctrl+R", tr("Frissítés")), ("Ctrl+T / Ctrl+W", tr("Új lap, lap bezárása")), ("Ctrl+Tab", tr("Következő lap")), ("F11", tr("Teljes képernyő")), ("Tab", tr("Másik panel")), ("Alt+← / →", tr("Vissza, előre")), ("Alt+Enter", tr("Tulajdonságok")), ("Shift+F10", tr("Helyi menü")), ("Ctrl+E", tr("Szerkesztés")), ("Backspace", tr("Szülőmappa")), ("Ctrl+K", tr("Hálózati meghajtó"))];
         for (c, list) in [&left[..], &right[..]].iter().enumerate() {
             for (r, (k, t)) in list.iter().enumerate() {
                 g.attach(&gtk::Label::builder().label(*k).xalign(0.0).css_classes(["key"]).build(), c as i32 * 2, r as i32, 1, 1);
@@ -731,12 +749,24 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
             return;
         }
         let v = &self.preview;
+        // Egy folyton változó mappában se villogjon, és a szöveg se ugorjon vissza az elejére.
+        let what = if v.root.is_visible() {
+            match self.pane().selected().as_slice() {
+                [i] => format!("{}|{}|{}|{}", file_of(i).uri(), modified(i), bytes(i), i.attribute_uint32("unix::mode")),
+                l => format!("{}|{}", l.len(), l.iter().map(bytes).sum::<u64>()),
+            }
+        } else {
+            String::new()
+        };
+        if *v.what.borrow() == what && !what.is_empty() {
+            return;
+        }
+        v.what.replace(what);
         let gen = v.gen.get() + 1;
         v.gen.set(gen);
         if let Some(f) = v.flag.take() {
             f.store(true, Ordering::Relaxed);
         }
-        v.edit.set_visible(false);
         if !v.root.is_visible() {
             return;
         }
@@ -757,6 +787,7 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
         let s = self.pane().selected();
         v.stage.set_visible_child_name("icon");
         if s.len() != 1 {
+            v.edit.set_visible(false);
             v.icon.set_icon_name(Some(if s.is_empty() { "folder" } else { "edit-copy-symbolic" }));
             if s.is_empty() {
                 v.name.set_text(tr("Nincs kijelölt fájl"));
@@ -818,7 +849,7 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
         let (title, from) = (if kind == Kind::Copy { tr("Másolás") } else { tr("Áthelyezés") }, self.pane().dir.borrow().clone());
         let to = self.other().dir.borrow().parse_name();
         dialogs::input(&self.win, title, &trf("{0} innen: {1}\nHova?", &[&Self::what(&src), &from.parse_name()]), &to, title, clone!(#[weak(rename_to = ui)] self, move |t, done| {
-            let (src, f) = (src.clone(), address(&t).map_or_else(|| gio::File::for_parse_name(t.trim()), |u| gio::File::for_uri(&u)));
+            let (src, f) = (src.clone(), place_of(&t, &from));
             let empty = t.trim().is_empty();
             glib::spawn_future_local(async move {
                 let r = f.query_info_future("standard::type", gio::FileQueryInfoFlags::NONE, glib::Priority::DEFAULT).await;
@@ -912,7 +943,7 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
         let d = Dialog::new(&self.win, tr("Végleges törlés")).text(&format!("{why}{}{}", if why.is_empty() { "" } else { " " }, trf("{0} végleg törlődik, a kukából sem állítható vissza.", &[&Self::what(&src)])));
         let d = d.button(tr("Végleges törlés"), "destructive-action", clone!(#[weak(rename_to = ui)] self, move || ui.enqueue(Job { kind: Kind::Delete, sources: src.clone(), dest: None })));
         // Itt az Enter ne töröljön: a Mégse az alapértelmezett.
-        let (d, b) = { let w = d.win.clone(); d.raw(tr("Mégse"), "", move || w.close()) };
+        let (d, b) = { let w = d.win.downgrade(); d.raw(tr("Mégse"), "", move || if let Some(w) = w.upgrade() { w.close() }) };
         d.win.set_default_widget(Some(&b));
         d.show();
         b.grab_focus();
@@ -963,9 +994,10 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
 
     fn extract_to(self: &Rc<Self>) {
         let src = self.pane().uris();
+        let from = self.pane().dir.borrow().clone();
         let to = self.other().dir.borrow().parse_name();
         dialogs::input(&self.win, tr("Kitömörítés"), &trf("{0}\nHova?", &[&Self::what(&src)]), &to, tr("Kitömörítés"), clone!(#[weak(rename_to = ui)] self, move |t, done| {
-            let f = address(&t).map_or_else(|| gio::File::for_parse_name(t.trim()), |u| gio::File::for_uri(&u));
+            let f = place_of(&t, &from);
             let src = src.clone();
             glib::spawn_future_local(async move {
                 let r = f.query_info_future("standard::type", gio::FileQueryInfoFlags::NONE, glib::Priority::DEFAULT).await;
@@ -1109,11 +1141,17 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
     fn finish(self: &Rc<Self>, s: ops::Summary) {
         let old = self.job.take();
         let gone = old.as_ref().is_some_and(|j| !matches!(j.job.kind, Kind::Copy | Kind::Extract | Kind::Compress));
+        // Csak abban a mappában lépjen a kijelölés a törölt fájl helyére, ahonnan az eltűnt.
+        let from = old.as_ref().and_then(|j| gio::File::for_uri(j.job.sources.first()?).parent());
+        if (s.cancelled || s.failed > 0) && old.as_ref().is_some_and(|j| j.job.kind == Kind::Compress) {
+            self.panes.iter().for_each(|p| p.select_none_later());
+        }
         if let Some(d) = old.and_then(|j| j.dlg) {
             d.win.destroy();
         }
         self.b_op.set_visible(false);
-        self.pane().refill.set(gone);
+        let here = from.is_some_and(|f| f.equal(&*self.pane().dir.borrow()));
+        self.pane().refill.set(gone && here);
         if self.quitting.get() {
             self.win.destroy();
             return;
@@ -1126,9 +1164,6 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
             self.ask_delete(s.no_trash, tr("Ezen a helyen nincs kuka."));
         } else if s.failed > 0 {
             self.error(tr("Kész, de nem minden sikerült"), &trn("{0} elem kimaradt hiba miatt.", s.failed));
-        }
-        if s.cancelled {
-            self.queue.borrow_mut().clear();
         }
         let next = self.queue.borrow_mut().pop_front();
         if let Some(n) = next {
@@ -1183,7 +1218,7 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
                 }
                 let title = if dst.is_dir { tr("Már van ilyen nevű mappa") } else { tr("Már van ilyen nevű fájl") };
                 let d = Dialog::new(&self.top(), title).text(&trf("„{0}” már megtalálható itt: {1}", &[&name, &dest])).add(&grid).add(&all);
-                let (d, skip) = { let (w, s) = (d.win.clone(), act(Choice::Skip)); d.raw(tr("Kihagyás"), "", move || { s(); w.close() }) };
+                let (d, skip) = { let (w, s) = (d.win.downgrade(), act(Choice::Skip)); d.raw(tr("Kihagyás"), "", move || { s(); if let Some(w) = w.upgrade() { w.close() } }) };
                 let d = d.button(tr("Mindkettő"), "", act(Choice::Both));
                 let d = if both_dirs {
                     d.button(tr("Összefésülés"), "suggested-action", act(Choice::Overwrite))
@@ -1242,16 +1277,16 @@ let logo = gtk::Image::builder().icon_name("hu.carin.Carin").pixel_size(160).bui
         let d = Dialog::new(&self.win, title).text(&note).add(&file).add(&bar).add(&row);
         let (d, _) = d.raw(tr("Megszakítás"), "", clone!(#[weak(rename_to = ui)] self, move || { if let Some(j) = ui.job.borrow().as_ref() { j.ctl.stop() }; }));
         let paused = self.job.borrow().as_ref().is_some_and(|j| j.ctl.paused.load(Ordering::SeqCst));
-        let slot: Rc<OnceCell<gtk::Button>> = Rc::default();
+        let slot: Rc<glib::WeakRef<gtk::Button>> = Rc::default();
         let (d, b) = d.raw(if paused { tr("Folytatás") } else { tr("Szünet") }, "", clone!(#[weak(rename_to = ui)] self, #[strong] slot, move || {
-            if let (Some(j), Some(b)) = (ui.job.borrow().as_ref(), slot.get()) {
+            if let (Some(j), Some(b)) = (ui.job.borrow().as_ref(), slot.upgrade()) {
                 let now = !j.ctl.paused.load(Ordering::SeqCst);
                 j.ctl.paused.store(now, Ordering::SeqCst);
                 b.set_label(if now { tr("Folytatás") } else { tr("Szünet") });
             }
             ui.draw_progress();
         }));
-        let _ = slot.set(b);
+        slot.set(Some(&b));
         let d = d.button(tr("Háttérbe"), "suggested-action", || {});
         d.win.connect_close_request(clone!(#[weak(rename_to = ui)] self, #[upgrade_or] glib::Propagation::Proceed, move |_| {
             if let Some(j) = ui.job.borrow_mut().as_mut() {

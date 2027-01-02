@@ -185,6 +185,13 @@ impl Doc {
         self.buf.text(&self.buf.start_iter(), &self.buf.end_iter(), true).into()
     }
 
+    /// Bezárás. A GtkSourceView sorszámozója körbehivatkozással életben tartja a nézetet,
+    /// ezért legalább a szöveget elvesszük tőle: az a nagy, a nézet maga kicsi.
+    fn free(&self) {
+        self.watch.take();
+        self.view.set_buffer(None::<&gtk::TextBuffer>);
+    }
+
     fn set_indent(&self, n: u32) {
         self.indent.set(n);
         self.view.set_insert_spaces_instead_of_tabs(n > 0);
@@ -218,6 +225,11 @@ pub struct Editor {
     numbers: Cell<bool>,
     quiet: Cell<bool>,
     closing: Cell<bool>,
+    /// Éppen betöltődő fájlok száma.
+    opening: Cell<u32>,
+    b_menu: gtk::MenuButton,
+    /// A nyitott ablak önmagát tartja életben; bezáráskor ez elengedi, különben a szövegek is a memóriában maradnának.
+    keep: RefCell<Option<Rc<Self>>>,
 }
 
 /// Kérdés, amelynek a válaszára várni lehet. Bezáráskor `None`.
@@ -352,8 +364,9 @@ impl Editor {
 
         let me = Rc::new(Self {
             win: win.clone(), book, docs: RefCell::default(), b_save, b_undo, b_redo, b_find, path, bar, q, w, hits, rules, pos, state, d_lang, d_indent, d_enc, d_eol,
-            langs: all.into_iter().map(|x| x.1).collect(), wrap: Cell::new(flag("sortores")), numbers: Cell::new(flag("sorszam")), quiet: Cell::new(false), closing: Cell::new(false),
+            langs: all.into_iter().map(|x| x.1).collect(), wrap: Cell::new(flag("sortores")), numbers: Cell::new(flag("sorszam")), quiet: Cell::new(false), closing: Cell::new(false), opening: Cell::new(0), b_menu, keep: RefCell::default(),
         });
+        me.keep.replace(Some(me.clone()));
         me.wire(&[b_prev, b_next, b_one, b_all, b_close]);
         me
     }
@@ -420,8 +433,7 @@ impl Editor {
         let k = gtk::EventControllerKey::builder().propagation_phase(gtk::PropagationPhase::Capture).build();
         k.connect_key_pressed(clone!(#[weak(rename_to = me)] self, #[upgrade_or] glib::Propagation::Proceed, move |_, key, _, m| me.key(key, m)));
         self.win.add_controller(k);
-        // Az ablak tartja életben a szerkesztőt, amíg nyitva van.
-        self.win.connect_close_request(clone!(#[strong(rename_to = me)] self, move |_| me.close_all()));
+        self.win.connect_close_request(clone!(#[weak(rename_to = me)] self, #[upgrade_or] glib::Propagation::Proceed, move |_| me.close_all()));
         if let Some(s) = gtk::Settings::default() {
             let later = clone!(#[weak(rename_to = me)] self, move |_: &gtk::Settings| {
                 glib::timeout_add_local_once(std::time::Duration::from_millis(150), clone!(#[weak] me, move || me.scheme()));
@@ -469,8 +481,11 @@ impl Editor {
             return;
         }
         let (me, f) = (self.clone(), f.clone());
+        self.opening.set(self.opening.get() + 1);
         glib::spawn_future_local(async move {
-            if let Err(e) = me.load(&f).await {
+            let r = me.load(&f).await;
+            me.opening.set(me.opening.get() - 1);
+            if let Err(e) = r {
                 if !e.is_empty() {
                     ask(&me.win, tr("Nem nyitható meg"), &trf("„{0}”: {1}", &[&display(&f), &e]), &[(tr("Rendben"), "suggested-action")]).await;
                 }
@@ -480,10 +495,20 @@ impl Editor {
     }
 
     fn leave_if_empty(&self) {
-        if self.docs.borrow().is_empty() {
-            self.closing.set(true);
+        // Több fájl megnyitásakor az egyik hibája ne zárja be a még töltődőket.
+        if self.docs.borrow().is_empty() && self.opening.get() == 0 && !self.closing.get() {
+            self.gone();
             self.win.destroy();
         }
+    }
+
+    fn gone(&self) {
+        self.closing.set(true);
+        for d in self.docs.take() {
+            d.free();
+        }
+        self.keep.take();
+        trim_later();
     }
 
     /// Üres hibaszöveg: a felhasználó elállt tőle.
@@ -763,7 +788,12 @@ impl Editor {
         use gdk::Key as K;
         let ctrl = m.contains(gdk::ModifierType::CONTROL_MASK) && !m.contains(gdk::ModifierType::ALT_MASK);
         let shift = m.contains(gdk::ModifierType::SHIFT_MASK);
+        // Nyitott listánál vagy menünél azé a billentyűzet.
+        if gtk::prelude::GtkWindowExt::focus(&self.win).is_some_and(|w| w.ancestor(gtk::Popover::static_type()).is_some()) {
+            return glib::Propagation::Proceed;
+        }
         match key.to_lower() {
+            K::F10 => self.b_menu.popup(),
             K::s if ctrl => self.save_now(shift),
             K::f if ctrl => {
                 self.b_find.set_active(true);
@@ -1024,9 +1054,10 @@ impl Editor {
     }
 
     fn remove(&self, d: &Rc<Doc>) {
-        d.watch.take();
         self.docs.borrow_mut().retain(|x| !Rc::ptr_eq(x, d));
         self.book.remove_page(self.book.page_num(&d.page));
+        d.free();
+        trim_later();
     }
 
     fn close_doc(self: &Rc<Self>, d: &Rc<Doc>) {
@@ -1048,7 +1079,7 @@ impl Editor {
     fn close_all(self: &Rc<Self>) -> glib::Propagation {
         self.remember();
         if !self.docs.borrow().iter().any(|d| d.buf.is_modified() && !d.binary) {
-            self.closing.set(true);
+            self.gone();
             return glib::Propagation::Proceed;
         }
         let me = self.clone();

@@ -49,6 +49,7 @@ fn eject(m: gio::Mount) -> (&'static str, &'static str, Box<dyn Fn(&Rc<Ui>)>) {
 impl Ui {
     pub fn draw_sidebar(self: &Rc<Self>) {
         let b = &self.side;
+        let inside = gtk::prelude::GtkWindowExt::focus(&self.win).is_some_and(|w| w.is_ancestor(b));
         while let Some(c) = b.first_child() {
             b.remove(&c);
         }
@@ -167,6 +168,10 @@ impl Ui {
             self.section(tr("Hálózat"), v);
         }
         self.mark_sidebar();
+        // Az újrarajzolt gombokkal a billentyűzet is elveszne.
+        if inside {
+            self.pane().focus();
+        }
     }
 
     fn section(self: &Rc<Self>, title: &str, items: Vec<Item>) {

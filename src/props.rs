@@ -482,6 +482,10 @@ impl Ui {
             });
         }));
         btn.replace(Some(b));
+        // A gomb és a saját eseménye egymást tartaná életben az ablak bezárása után is.
+        d.win.connect_destroy(move |_| {
+            btn.take();
+        });
         d.show();
     }
 }

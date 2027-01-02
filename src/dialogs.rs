@@ -1,8 +1,8 @@
 //! Felugró ablakok. Nem méretezhető, modális párbeszédek: az i3 és a dwm is lebegteti őket.
 use crate::i18n::tr;
 use gtk::{gdk, glib, glib::clone, prelude::*};
+use std::cell::Cell;
 use std::rc::Rc;
-
 
 pub struct Dialog {
     pub win: gtk::Window,
@@ -93,14 +93,19 @@ pub fn input(parent: &gtk::ApplicationWindow, title: &str, note: &str, value: &s
     let d = if note.is_empty() { d } else { d.text(note) };
     let d = d.add(&e).add(&err).button(tr("Mégse"), "", || {});
     let win = d.win.clone();
-    let done: Rc<dyn Fn(Result<(), String>)> = Rc::new(clone!(#[weak] win, #[weak] err, move |r| match r {
+    // Amíg az előző válasz nem jött meg, egy újabb Enter ne indítsa el még egyszer.
+    let busy: Rc<Cell<bool>> = Rc::default();
+    let done: Rc<dyn Fn(Result<(), String>)> = Rc::new(clone!(#[weak] win, #[weak] err, #[strong] busy, move |r| match r {
         Ok(()) => win.close(),
         Err(t) => {
+            busy.set(false);
             err.set_text(&t);
             err.set_visible(true);
         }
     }));
-    let (d, _) = d.raw(ok, "suggested-action", clone!(#[weak] e, move || check(e.text().to_string(), done.clone())));
+    let (d, _) = d.raw(ok, "suggested-action", clone!(#[weak] e, move || if !busy.replace(true) {
+        check(e.text().to_string(), done.clone())
+    }));
     d.show();
     e.grab_focus();
     e

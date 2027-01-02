@@ -110,6 +110,26 @@ pub fn mode(m: u32) -> String {
     "rwxrwxrwx".chars().enumerate().map(|(i, c)| if m >> (8 - i) & 1 == 1 { c } else { '-' }).collect()
 }
 
+/// A felszabadított memóriát vissza is adja a rendszernek. Nagy mappa vagy szöveg bezárása után érdemes hívni.
+pub fn trim_later() {
+    glib::timeout_add_local_once(std::time::Duration::from_secs(1), || {
+        #[cfg(target_env = "gnu")]
+        unsafe {
+            libc::malloc_trim(0);
+        }
+    });
+}
+
+/// A beírt hely: cím, teljes útvonal, vagy az éppen nyitott mappához képest értendő név.
+pub fn place_of(t: &str, here: &gio::File) -> gio::File {
+    let t = t.trim();
+    match address(t) {
+        Some(u) => gio::File::for_uri(&u),
+        None if t.starts_with(['/', '~']) => gio::File::for_parse_name(t),
+        None => here.resolve_relative_path(t),
+    }
+}
+
 pub fn home() -> gio::File {
     gio::File::for_path(glib::home_dir())
 }
@@ -320,6 +340,14 @@ mod tests {
         assert_eq!(size_in(5_200_000, ","), "5,2 MB");
         assert_eq!(size_in(999_999, ","), "1,0 MB");
         assert_eq!(mode(0o100754), "rwxr-xr--");
+    }
+    #[test]
+    fn beirt_hely() {
+        let h = gio::File::for_path("/a/b");
+        assert_eq!(place_of(" cel ", &h).path().unwrap(), PathBuf::from("/a/b/cel"));
+        assert_eq!(place_of("../x", &h).path().unwrap(), PathBuf::from("/a/x"));
+        assert_eq!(place_of("/c", &h).path().unwrap(), PathBuf::from("/c"));
+        assert_eq!(place_of("smb://s/m", &h).uri(), "smb://s/m");
     }
     #[test]
     fn kiterjesztes() {

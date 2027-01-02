@@ -10,7 +10,8 @@ use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::Ordering;
 
-const ATTRS: &str = "standard::*,time::modified,unix::mode";
+/// Csak ami kell: a „standard::*” sok fájlnál jóval több memóriát foglalna.
+const ATTRS: &str = "standard::name,standard::display-name,standard::type,standard::size,standard::is-hidden,standard::is-symlink,standard::icon,standard::content-type,standard::target-uri,time::modified,unix::mode";
 const ATTRS_NET: &str = "standard::name,standard::display-name,standard::type,standard::size,standard::is-hidden,standard::is-symlink,standard::icon,standard::content-type,standard::fast-content-type,standard::target-uri,time::modified,unix::mode,trash::orig-path";
 
 pub struct Pane {
@@ -53,6 +54,7 @@ pub struct Pane {
     typed: RefCell<(String, Option<std::time::Instant>)>,
     /// Az utolsó nem üres kijelölés első sora.
     last: Cell<u32>,
+    last_size: Cell<u32>,
     /// Törlés után a kijelölés a helyére lépő fájlra ugrik.
     pub refill: Cell<bool>,
 }
@@ -200,7 +202,7 @@ impl Pane {
 
         let me = Rc::new(Self {
             room: Cell::new(1), idx, root, ui: OnceCell::new(), dir: RefCell::new(home()), view: Cell::new(9), sel, filter_text, show_hidden, filter, keys, store, loading: Cell::new(false), broken: Cell::new(false), round: Cell::new(0), dirty: Cell::new(false), col, grid, stack, bin, head, crumbs, entry,
-            views, msg, stat, free, hist: RefCell::default(), ahead: RefCell::default(), want: RefCell::default(), pending: RefCell::default(), quiet: Cell::new(false), watch: RefCell::default(), waiting: Cell::new(false), typed: RefCell::default(), last: Cell::new(0), refill: Cell::new(false),
+            views, msg, stat, free, hist: RefCell::default(), ahead: RefCell::default(), want: RefCell::default(), pending: RefCell::default(), quiet: Cell::new(false), watch: RefCell::default(), waiting: Cell::new(false), typed: RefCell::default(), last: Cell::new(0), last_size: Cell::new(0), refill: Cell::new(false),
         });
         me.columns([by_name, by_size, by_kind, by_date], &sortbar);
         me.wire();
@@ -380,10 +382,72 @@ impl Pane {
 
     /// A lista eltűnő soráról a GTK a következő elemre, akár a másik panelre tenné a kurzort.
     /// Ezért csere előtt maga a panel veszi át.
+    /// A betöltés után a `regain` adja vissza a listának.
     fn hold_focus(&self) {
-        if gtk::prelude::GtkWindowExt::focus(&self.ui().win).is_some_and(|w| w.is_ancestor(&self.root) && !w.is::<gtk::Text>()) {
+        let inside = gtk::prelude::GtkWindowExt::focus(&self.ui().win).is_some_and(|w| w.is_ancestor(&self.root) && !w.is::<gtk::Text>());
+        if inside {
             self.root.grab_focus();
         }
+    }
+
+    /// Ha a billentyűzet a csere után magánál a panelnél maradt, visszakapja a lista, különben a nyilak nem működnének.
+    /// A görgetés közben a helyén marad.
+    fn regain(self: &Rc<Self>) {
+        glib::idle_add_local_once(clone!(#[weak(rename_to = me)] self, move || {
+            let mine = gtk::prelude::GtkWindowExt::focus(&me.ui().win).is_some_and(|w| w == *me.root.upcast_ref::<gtk::Widget>());
+            if mine && me.sel.n_items() > 0 {
+                let at = me.scroller().map(|a| (a.value(), a));
+                me.focus();
+                if let Some((v, a)) = at {
+                    // A lista a kurzor sorához görgetne; még a következő kirajzolás előtt visszaállítjuk.
+                    let left = Cell::new(2);
+                    me.root.add_tick_callback(move |_, _| {
+                        a.set_value(v);
+                        left.set(left.get() - 1);
+                        if left.get() > 0 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break }
+                    });
+                }
+            }
+        }));
+    }
+
+    /// Nyilak és Enter akkor is, ha a billentyűzet épp nem a lista egyik során van (például mert az a sor
+    /// kigördült a képből, és közben frissült a mappa). Igaz, ha elintézte.
+    pub fn steer(self: &Rc<Self>, key: gdk::Key) -> bool {
+        use gdk::Key as K;
+        let n = self.sel.n_items();
+        let on_row = gtk::prelude::GtkWindowExt::focus(&self.ui().win).is_some_and(|w| {
+            let list: &gtk::Widget = if self.view.get() == 0 { self.col.upcast_ref() } else { self.grid.upcast_ref() };
+            w.is_mapped() && w.is_ancestor(list)
+        });
+        if n == 0 || on_row {
+            return false;
+        }
+        let s = self.sel.selection();
+        let cur = if s.is_empty() { None } else { Some(s.nth(0)) };
+        // Ikonos nézetben a sor hossza változó: ott az első leütés csak odaviszi a kurzort.
+        let by = |d: i64| cur.map_or(self.last.get().min(n - 1), |c| (c as i64 + if self.view.get() == 0 { d } else { 0 }).clamp(0, n as i64 - 1) as u32);
+        let p = match key {
+            K::Down | K::KP_Down => by(1),
+            K::Up | K::KP_Up => by(-1),
+            K::Page_Down | K::KP_Page_Down => by(15),
+            K::Page_Up | K::KP_Page_Up => by(-15),
+            K::Home | K::KP_Home => 0,
+            K::End | K::KP_End => n - 1,
+            K::Return | K::KP_Enter => {
+                if let Some(c) = cur {
+                    self.activate(c);
+                }
+                return cur.is_some();
+            }
+            _ => return false,
+        };
+        self.jump(p);
+        true
+    }
+
+    fn scroller(&self) -> Option<gtk::Adjustment> {
+        if self.view.get() == 0 { self.col.vadjustment() } else { self.grid.vadjustment() }
     }
 
     /// A rendezés oszlopa (0 = név, 1 = méret, 2 = dátum, 3 = típus), és hogy csökkenő-e.
@@ -435,7 +499,23 @@ impl Pane {
         }));
         self.root.add_controller(f);
         let c = gtk::GestureClick::builder().button(0).propagation_phase(gtk::PropagationPhase::Capture).build();
-        c.connect_pressed(clone!(#[weak(rename_to = me)] self, move |_, _, _, _| me.ui().set_active(me.idx)));
+        c.connect_pressed(clone!(#[weak(rename_to = me)] self, move |_, _, x, y| {
+            me.ui().set_active(me.idx);
+            let on_head = me.root.pick(x, y, gtk::PickFlags::DEFAULT).is_some_and(|w| w.is_ancestor(&me.head));
+            if on_head {
+                return;
+            }
+            // Az üres részre kattintva is ide kerüljön a billentyűzet, ne maradjon a másik panelen vagy egy beviteli mezőben.
+            glib::idle_add_local_once(clone!(#[weak] me, move || {
+                let f = gtk::prelude::GtkWindowExt::focus(&me.ui().win);
+                let menu = f.as_ref().is_some_and(|w| w.ancestor(gtk::Popover::static_type()).is_some());
+                if !menu && me.ui().win.is_active() && f.is_none_or(|w| !w.is_ancestor(&me.root) && w != *me.root.upcast_ref::<gtk::Widget>() || w.is::<gtk::Text>()) {
+                    me.stop_edit();
+                    me.root.grab_focus();
+                    me.regain();
+                }
+            }));
+        }));
         self.root.add_controller(c);
         let r = gtk::GestureClick::builder().button(gdk::BUTTON_SECONDARY).build();
         r.connect_pressed(clone!(#[weak(rename_to = me)] self, move |g, _, x, y| {
@@ -459,6 +539,17 @@ impl Pane {
             }));
             self.bin.append(&b);
         }
+        // Máshová kattintva az útvonal beírása véget ér. Ablakváltáskor nem, hogy a címet máshonnan is lehessen másolni.
+        let f = gtk::EventControllerFocus::new();
+        f.connect_leave(clone!(#[weak(rename_to = me)] self, move |f| {
+            let f = f.clone();
+            glib::idle_add_local_once(clone!(#[weak] me, move || {
+                if !f.contains_focus() && me.ui().win.is_active() {
+                    me.stop_edit();
+                }
+            }));
+        }));
+        self.entry.add_controller(f);
         self.entry.connect_activate(clone!(#[weak(rename_to = me)] self, move |e| {
             let t = e.text();
             let t = t.trim();
@@ -571,6 +662,11 @@ impl Pane {
         self.want.replace(Some(name.into()));
     }
 
+    /// A várt elem mégsem jött létre.
+    pub fn select_none_later(&self) {
+        self.want.replace(None);
+    }
+
     pub fn focus(self: &Rc<Self>) {
         let s = self.sel.selection();
         if self.sel.n_items() > 0 {
@@ -641,11 +737,7 @@ impl Pane {
 
     /// A beírt cím vagy útvonal megnyitása.
     pub fn go_text(self: &Rc<Self>, t: &str) {
-        let f = match address(t) {
-            Some(u) => gio::File::for_uri(&u),
-            None if t.starts_with(['/', '~']) => gio::File::for_parse_name(t),
-            None => self.dir.borrow().resolve_relative_path(t),
-        };
+        let f = place_of(t, &self.dir.borrow());
         self.go(&f);
     }
 
@@ -719,9 +811,28 @@ impl Pane {
                         me.merge(new);
                     }
                     me.settle();
+                    // Ami létrejött, de a szűrés vagy a rejtettsége miatt nem látszik, arra ne várjunk tovább.
+                    let hidden = me.want.borrow().as_ref().is_some_and(|w| !w.is_empty() && (0..me.store.n_items()).any(|p| me.store.item(p).and_downcast::<gio::FileInfo>().is_some_and(|i| i.name().to_string_lossy() == *w)));
+                    if hidden && me.want.borrow().as_ref().is_some_and(|w| me.find(w).is_none()) {
+                        me.want.replace(None);
+                    }
+                    // Ahonnan jöttünk, azt közben törölhették: ilyenkor az első elem a kiindulás.
+                    if fresh && me.want.borrow().as_ref().is_some_and(|w| !w.is_empty()) {
+                        me.want.replace(Some(String::new()));
+                        me.settle();
+                    }
+                    me.regain();
                     if me.dirty.get() {
                         me.touch();
                     }
+                }
+                // A megnyitott mappát közben törölték vagy átnevezték: a legközelebbi meglévő szülőre lépünk.
+                Err(e) if !fresh && e.matches(gio::IOErrorEnum::NotFound) && dir.is_native() => {
+                    let mut p = dir.parent();
+                    while let Some(x) = p.as_ref().filter(|x| !x.query_exists(None::<&gio::Cancellable>)) {
+                        p = x.parent();
+                    }
+                    me.load(&p.unwrap_or_else(home));
                 }
                 Err(e) => {
                     me.broken.set(true);
@@ -756,7 +867,9 @@ impl Pane {
         let mut new: HashMap<PathBuf, gio::FileInfo> = new.into_iter().map(|i| (i.name(), i)).collect();
         let chosen: HashSet<PathBuf> = self.selected().iter().map(|i| i.name()).collect();
         let mut again = false;
-        self.hold_focus();
+        let win = self.ui().win.clone();
+        let focus = || gtk::prelude::GtkWindowExt::focus(&win);
+        let before = focus().filter(|w| w.is_ancestor(&self.root) && !w.is::<gtk::Text>());
         for p in (0..self.store.n_items()).rev() {
             let Some(old) = self.store.item(p).and_downcast::<gio::FileInfo>() else { continue };
             match new.remove(&old.name()) {
@@ -767,6 +880,11 @@ impl Pane {
                 }
                 Some(_) => {}
             }
+        }
+        // Ha épp a kurzor sora tűnt el, a GTK a következő képkockánál máshová, akár a másik panelre tenné.
+        // Előbb vesszük át, mint hogy ez megtörténne. Más sor eltűnésekor minden marad a helyén, a görgetés is.
+        if before.is_some_and(|w| !w.is_mapped() || focus().as_ref() != Some(&w)) {
+            self.root.grab_focus();
         }
         let add: Vec<_> = new.into_values().collect();
         self.store.extend_from_slice(&add);
@@ -839,8 +957,13 @@ impl Pane {
         self.ui().filter_sync();
         self.broken.set(false);
         self.loading.set(true);
+        self.last_size.set(self.store.n_items());
         self.store.remove_all();
+        if self.last_size.replace(0) > 3000 {
+            trim_later();
+        }
         self.last.set(0);
+        self.free.set_text("");
         self.read(true);
         self.bin.set_visible(is_trash(f) && f.parent().is_none());
         if f.is_native() || is_trash(f) {
@@ -855,7 +978,6 @@ impl Pane {
     }
 
     pub fn free_space(self: &Rc<Self>) {
-        self.free.set_text("");
         let f = self.dir.borrow().clone();
         glib::spawn_future_local(clone!(#[weak(rename_to = me)] self, async move {
             if let Ok(i) = f.query_filesystem_info_future("filesystem::free", glib::Priority::LOW).await {
@@ -945,7 +1067,7 @@ impl Pane {
 
     /// Keskeny panelben a dátum oszlopa helyett a fájlnév kap helyet.
     pub fn narrow(&self, on: bool) {
-        if let Some(c) = self.col.columns().item(2).and_downcast::<gtk::ColumnViewColumn>() {
+        if let Some(c) = self.col.columns().item(3).and_downcast::<gtk::ColumnViewColumn>() {
             c.set_visible(!on);
         }
     }

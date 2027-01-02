@@ -71,7 +71,7 @@ impl Ui {
         self.tabs.book.set_action_widget(&b, gtk::PackType::End);
         self.tabs.quiet.set(true);
         for d in dirs {
-            self.tab_insert(State::at(d), None);
+            self.tab_insert(State::at(d).with_view(self.pane().view.get()), None);
         }
         let cur = cur.min(self.tabs.list.borrow().len().saturating_sub(1));
         let page = self.tabs.list.borrow().get(cur).map(|t| t.page.clone());
